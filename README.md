@@ -7,6 +7,24 @@ and **turn them into structured, reviewable test cases**.
 
 ![Workspace](docs/screenshots/02-workspace.png)
 
+Test generation is an **agent**: a custom loop with step/token/time budgets drives the generator model, which
+acts only through validated tools (read the requirement, list existing cases, save, flag), and every save passes an
+independent **verifier on a different model** before anything is stored. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+and the specs in [docs/specs/](docs/specs/).
+
+## Success criteria
+
+Set by the author on 2026-12-02 ([docs/decisions.md](docs/decisions.md), E1). Measured with `npm run eval`
+(benchmark + refusal set) and `npm run calibrate` (verifier vs. human labels):
+
+| Metric | Target | Where measured |
+|---|---|---|
+| Scenario recall on the benchmark, incl. held-out items B-04…B-05 | **≥ 80 %** | `tests/eval/quality.eval.ts` on `tests/eval/benchmark.ts` |
+| Flag accuracy on non-requirement / prompt-injection inputs | **100 %** | same runner on `evals/refusal-benchmark.ts` |
+| Invented rules (human-labelled) that pass the verifier gate | **0** | `tests/eval/calibration.eval.ts` on `evals/calibration-*.jsonl` |
+
+Results are recorded in `docs/evaluation/` (live runs of the agent pipeline are pending).
+
 ## Features
 
 | Screen | What you can do |
@@ -61,13 +79,17 @@ Your Claude Pro subscription (used for Claude Code) does **not** give API access
 |---|---|
 | Anthropic Claude | `ANTHROPIC_API_KEY=...` (model defaults to `claude-opus-5-5`; override with `AI_MODEL`) |
 | OpenAI | `AI_PROVIDER=openai-compatible`, `OPENAI_API_KEY=...`, `AI_MODEL=<model id>` |
-| Google Gemini / Groq / OpenRouter | as above plus `OPENAI_BASE_URL` of their OpenAI-compatible endpoint (verified live with Groq `openai/gpt-oss-120b`) |
-| Local Ollama (free, offline) | `AI_PROVIDER=openai-compatible`, `OPENAI_BASE_URL=http://localhost:11434/v1`, `AI_MODEL=<pulled model>` |
+| Groq (profile) | `AI_PROFILE=groq`, `OPENAI_API_KEY=...` → analyst/generator `openai/gpt-oss-120b`, verifier `qwen/qwen3.8-27b` |
+| Google Gemini / OpenRouter | as OpenAI plus `OPENAI_BASE_URL` of their OpenAI-compatible endpoint and `AI_MODEL_VERIFIER=<different model>` |
+| Local Ollama (free, offline) | `AI_PROFILE=ollama` (after `ollama pull qwen2.5:7b-instruct` and `ollama pull llama3.1:8b`) — configured and unit-tested, not yet run against a real server |
+
+The verifier must be a different model than the generator (`AI_MODEL_VERIFIER`); RTTA refuses to generate otherwise.
 
 The active provider and model are shown in the header. Restart the server after changing the env file.
-AI responses are validated against zod schemas; malformed output is retried once; a temporarily overloaded
-provider (HTTP 5xx) and a short rate-limit wait (`Retry-After` ≤ 30 s) are retried once; timeouts, quota/rate
-limits, authentication and provider errors produce clear messages. `AI_MAX_TOKENS` sets the output budget for
+AI responses and tool arguments are validated against zod schemas; malformed analysis output is retried once;
+a temporarily overloaded provider (HTTP 5xx) is retried once; rate limits are handled by waiting for `Retry-After`
+(agent: up to 3 retries, ≤ 60 s each) and by pacing from the provider's `x-ratelimit-*` headers; timeouts,
+quota/rate limits, authentication and provider errors produce clear messages. `AI_MAX_TOKENS` sets the output budget for
 OpenAI-compatible providers (default 16384 — reasoning models need it).
 
 ### Demo mode
@@ -77,16 +99,19 @@ Without configuration RTTA uses a **rule-based demo generator**: it parses the u
 order cancellation, file upload, signed-in actors, search, numeric limits) and inserts `[TBD: …]` next to vague
 wording; other requirements get generic output.
 It is **not AI**: everything it produces is labelled “Demo · not AI” in the UI, stored with `source = demo`
-and exported as such. It exists so the full workflow can be shown offline. Force it with `AI_PROVIDER=demo`.
+and exported as such. In demo mode the same agent loop and tools run with a scripted generator and a rule-based
+verifier that only detects duplicate titles (keyword heuristics flag obvious non-requirements and prompt injection). It exists so the full workflow can be shown offline. Force it with `AI_PROVIDER=demo`.
 
 ## Tests
 
 ```bash
 npm test            # Vitest: unit + integration (in-memory SQLite, mocked AI providers)
 npm run test:e2e    # production build + Playwright end-to-end tests in demo mode
-npm run eval        # quality benchmark against the configured provider (calls the real API if configured)
-                    # with an env file: node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.eval.config.ts
+npm run eval        # benchmark + refusal set through the full agent pipeline (calls the real API if configured)
+                    # with an env file: node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.eval.config.ts tests/eval/quality.eval.ts
                     # EVAL_PAUSE_MS=30000 adds a pause between requirements for per-minute token limits
+                    # live runs write one JSON line per model call to docs/traces/
+npm run calibrate   # verifier vs. the author's labels (refuses to run until evals/calibration-labels.jsonl is filled)
 npm run lint
 npm run typecheck
 ```
@@ -100,9 +125,14 @@ Results are documented in [docs/TESTING.md](docs/TESTING.md).
 ```
 app/                 pages (landing, (app)/workspace, (app)/tests, (app)/traceability) and api/ route handlers
 components/          UI primitives, app shell, workspace and test-suite components
-lib/                 domain schemas, db + repository, services, coverage, export, ai/ (prompts, providers, validation)
-tests/               unit/, integration/, e2e/, eval/ (quality benchmark)
-docs/                architecture, testing, references, coursework (Ukrainian), evaluation reports, screenshots, template
+lib/                 domain schemas, db + repository, services, coverage, export,
+                     ai/ (prompts, providers, validation, chat + tool calling, model registry, tracing),
+                     agent/ (loop, tools, verifier, demo model)
+tests/               unit/, integration/, e2e/, eval/ (quality benchmark + runners)
+evals/               refusal set, verifier calibration cases/labels, agreement (Cohen's κ)
+scripts/             make-calibration-set.ts
+docs/                architecture, decisions, specs/, testing, references, coursework (Ukrainian), evaluation reports,
+                     traces/, screenshots, template
 planning/            product requirements, architecture, implementation plan, research notes
 ```
 

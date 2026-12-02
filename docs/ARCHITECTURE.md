@@ -6,31 +6,67 @@ This document describes the system **as implemented** on branch `feature/rtta-mv
 
 RTTA is a single Next.js 16 application. React client components render the UI; Next.js route handlers expose
 a small JSON API; a service layer orchestrates the LLM and the SQLite repository. Nothing runs in the browser
-that needs secrets.
+that needs secrets. Test generation runs as an agent: a from-scratch loop (`lib/agent/loop.ts`) lets the generator
+model act only through validated tools (`lib/agent/tools.ts`), and every save passes a verifier on a different model
+(`lib/agent/verifier.ts`). Node labels below are file paths; dashed red edges carry **untrusted** data (user text,
+LLM output) that is validated with zod before use.
 
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI["React pages<br/>Landing · Workspace · Test Suite · Traceability"]
+    UI["app/(app)/**/page.tsx"]
     AC["lib/api-client.ts"]
   end
   subgraph Server["Next.js server (Node 22.13+)"]
-    RH["Route handlers<br/>app/api/**"]
-    SV["Services<br/>lib/services.ts"]
-    RP["Repository<br/>lib/repo.ts"]
-    CV["Coverage<br/>lib/coverage.ts"]
-    EX["Export<br/>lib/export.ts"]
-    AI["AI layer<br/>lib/ai/*"]
-    DB[("SQLite<br/>data/rtta.db")]
+    RH["app/api/**/route.ts<br/>(zod-validated input)"]
+    SV["lib/services.ts"]
+    RP["lib/repo.ts"]
+    DB[("lib/db.ts → SQLite data/rtta.db")]
+    CV["lib/coverage.ts"]
+    EX["lib/export.ts"]
+    subgraph Analysis["Analysis (1 structured call)"]
+      PR["lib/ai/index.ts → lib/ai/providers/*.ts"]
+      VA["lib/ai/validate.ts"]
+    end
+    subgraph Agent["Generation agent"]
+      LP["lib/agent/loop.ts<br/>budgets · stop reasons"]
+      TL["lib/agent/tools.ts<br/>zod tool inputs"]
+      VF["lib/agent/verifier.ts<br/>gate, isolated context"]
+      CH["lib/ai/chat.ts<br/>tool calling · rate limits"]
+    end
+    MR["lib/ai/models.ts<br/>roles × profiles"]
+    TR["lib/ai/trace.ts → data/traces/, docs/traces/"]
   end
-  LLM["LLM provider<br/>Anthropic / OpenAI-compatible"]
+  GEN["Generator LLM<br/>(e.g. Groq gpt-oss-120b)"]
+  VER["Verifier LLM — different model<br/>(e.g. Groq qwen3.8-27b)"]
   UI --> AC -->|fetch JSON| RH
-  RH --> SV --> AI -->|HTTPS, server-side key| LLM
+  RH --> SV
+  SV --> PR --> VA
+  SV --> LP --> CH
+  LP -->|tool calls| TL --> RP
+  TL -->|save_test_cases| VF --> CH
+  CH -->|HTTPS, server-side key| GEN
+  CH --> VER
+  MR -.-> PR & CH
+  CH & PR -.-> TR
   SV --> RP --> DB
   RH --> RP
   RH --> CV
   RH --> EX
+  linkStyle 0,1,7,11,12 stroke:#d33,stroke-dasharray:5
 ```
+
+Untrusted inputs and where they are checked:
+
+| Untrusted data | Enters at | Validated by |
+|---|---|---|
+| Requirement / test-case text from the user | `app/api/**/route.ts` | zod schemas in `lib/domain.ts`; in prompts delimited as `<requirement>` data |
+| Imported files (`.txt`, `.md`, ≤ 200 KB) | `components/workspace/requirement-form.tsx` | size/extension check, then the same API validation |
+| Analysis output of the LLM | `lib/ai/providers/*.ts` | `lib/ai/validate.ts` (zod + cleanup), one retry |
+| Tool-call arguments of the generator | `lib/agent/tools.ts` `executeTool` | JSON parse + zod per tool; errors returned to the model |
+| Verifier output | `lib/agent/verifier.ts` | zod, one verdict per case, fail-closed |
+| Instructions inside requirement text (prompt injection) | generator conversation | system prompt rule + `flag_requirement(kind: "prompt_injection")`; refusal set in `evals/refusal-benchmark.ts` |
+
 
 ## 2. Source layout
 
@@ -45,8 +81,10 @@ flowchart LR
 | `lib/domain.ts` | Enumerations, entity types, zod schemas for API input and AI output |
 | `lib/db.ts` | `node:sqlite` connection, schema migrations, transactions |
 | `lib/repo.ts` | All SQL; enforces ID numbering, review rules and link integrity |
-| `lib/services.ts` | `analyzeRequirement`, `generateTestCases` (retry on malformed output, stale-analysis check) |
-| `lib/ai/` | `prompts.ts`, `validate.ts`, `errors.ts`, `index.ts` (provider selection), `providers/{anthropic,openai-compatible,demo}.ts` |
+| `lib/services.ts` | `analyzeRequirement` (one structured call, retry on malformed output); `generateTestCases` (runs the agent, stores the run, stale-analysis check) |
+| `lib/ai/` | `prompts.ts`, `validate.ts`, `errors.ts`, `index.ts` (analysis provider selection), `providers/{anthropic,openai-compatible,demo}.ts` (analysis), `chat.ts` (tool-calling chat for OpenAI-compatible + Anthropic), `models.ts` (model registry by role and profile), `usage.ts` + `trace.ts` (per-call tokens, latency, JSONL traces) |
+| `lib/agent/` | `loop.ts` (agent loop, budgets), `tools.ts` (tool registry), `verifier.ts` (verifier gate + labelled demo verifier), `demo-model.ts` (scripted demo generator, not AI), `index.ts` (generator/verifier from the registry) |
+| `evals/`, `tests/eval/` | Benchmark (`tests/eval/benchmark.ts`), refusal set, calibration cases/labels, eval and calibration runners |
 | `lib/coverage.ts`, `lib/export.ts` | Pure functions: coverage report; CSV/JSON serialisation |
 | `lib/staleness.ts` | Pure functions: requirement fingerprint, stale-analysis and outdated-test-case detection (server + UI) |
 | `components/` | UI primitives (`ui.tsx`; modals render in a portal on `<body>`), branding/badges, app shell with provider-status dialog, project context, feature components (`workspace/tbd-text.tsx` renders `[TBD: …]` markers as badges) |
@@ -59,6 +97,7 @@ erDiagram
   PROJECTS ||--o{ TEST_CASES : contains
   REQUIREMENTS ||--o{ ANALYSES : "analysed by"
   REQUIREMENTS ||--o{ TEST_CASES : "traced to"
+  REQUIREMENTS ||--o{ AGENT_RUNS : "generated by"
   PROJECTS {
     text id PK
     text name
@@ -106,6 +145,9 @@ erDiagram
   }
 ```
 
+- Migration 2 adds `test_cases.verification` (JSON verdict of the verifier gate: verdict, model, issues),
+  `requirements.flag` (JSON: kind, reason, model; cleared when the text changes or a new run starts) and
+  `agent_runs (id, requirement_id, result JSON, created_at)` with stop reason, steps, tokens, tool-call and gate counts.
 - All foreign keys use `ON DELETE CASCADE` (`PRAGMA foreign_keys = ON`).
 - IDs are UUIDs; human-readable codes come from per-project counters, so codes are never reused after deletion.
 - Each test case traces to exactly one requirement of the same project (checked in `repo.updateTestCase` /
@@ -120,13 +162,13 @@ erDiagram
 
 | Method & path | Purpose |
 |---|---|
-| `GET /api/status` | Active provider, model, demo flag, configuration note, endpoint host, `keyConfigured` (boolean), timeout — never the key |
+| `GET /api/status` | Active provider, model, verifier model, demo flag, configuration note, endpoint host, `keyConfigured` (boolean), timeout — never the key |
 | `GET, POST /api/projects` | List / create projects |
 | `GET, PATCH, DELETE /api/projects/:id` | Read / rename / delete (cascade) |
 | `GET, POST /api/projects/:id/requirements` | List (with counts, `analysisStale`, `outdatedTestCount`) / create |
-| `GET, PATCH, DELETE /api/requirements/:id` | Read with latest analysis / edit / delete |
+| `GET, PATCH, DELETE /api/requirements/:id` | Read with latest analysis and latest agent run / edit / delete |
 | `POST /api/requirements/:id/analyze` | Run and store analysis |
-| `POST /api/requirements/:id/generate` | Generate and store draft test cases |
+| `POST /api/requirements/:id/generate` | Run the generation agent; returns `{ created, replaced, usedAnalysis, run, flag }` |
 | `GET, POST /api/projects/:id/test-cases` | List with filters (`requirementId,type,priority,status`) / create manual case |
 | `PATCH, DELETE /api/test-cases/:id` | Edit fields or status / delete |
 | `GET /api/projects/:id/traceability` | Coverage report |
@@ -137,28 +179,30 @@ Errors are JSON `{ error, code }`: 400 validation, 404 not found, 409 conflictin
 
 ## 5. AI integration
 
+Analysis is one structured-output call (below); generation runs in the agent (§5.1).
+
 ```mermaid
 sequenceDiagram
   actor U as User
   participant W as Workspace (browser)
-  participant API as /api/requirements/:id/analyze|generate
+  participant API as /api/requirements/:id/analyze
   participant S as services.ts
   participant P as Provider adapter
   participant L as LLM API
   participant DB as SQLite
-  U->>W: Analyse / Generate
+  U->>W: Analyse
   W->>API: POST
-  API->>S: analyzeRequirement(id) / generateTestCases(id)
-  S->>DB: load requirement (+ latest analysis if text unchanged)
-  S->>P: analyze(req) / generate(req, analysis)
+  API->>S: analyzeRequirement(id)
+  S->>DB: load requirement
+  S->>P: analyze(req)
   P->>L: system prompt + <requirement> data, structured output / JSON mode
   L-->>P: JSON
-  P->>P: zod validation, cleanup (dedupe, limits)
+  P->>P: zod validation, cleanup (limits, echoed prompt stripped)
   alt malformed output
     P-->>S: AIError(invalid_response)
     S->>P: retry once
   end
-  S->>DB: save analysis / replace draft cases (transaction)
+  S->>DB: save analysis
   S-->>API: result
   API-->>W: JSON (or {error, code})
   W-->>U: results labelled AI / Demo, status "Needs review"
@@ -185,6 +229,54 @@ sequenceDiagram
   empty entries removed, duplicate titles and cases without steps/expected result dropped; list lengths capped;
   echoed prompt scaffolding (`<requirement …>` tags, `Title:` line) stripped from the improved wording.
 
+### 5.1 Generation agent (components ① tool calling, ② agent loop, ⑤ verifier)
+
+Specs: [docs/specs/tool-calling.md](specs/tool-calling.md), [agent-loop.md](specs/agent-loop.md),
+[verifier.md](specs/verifier.md).
+
+```mermaid
+sequenceDiagram
+  participant S as lib/services.ts
+  participant L as lib/agent/loop.ts
+  participant G as Generator (lib/ai/chat.ts)
+  participant T as lib/agent/tools.ts
+  participant V as lib/agent/verifier.ts (different model)
+  participant DB as lib/repo.ts
+  S->>L: runAgent(system, task, tool specs, budget)
+  loop until finish / flag / budget
+    L->>G: conversation + tool schemas
+    G-->>L: tool calls (untrusted JSON)
+    L->>T: executeTool (JSON parse + zod)
+    alt save_test_cases
+      T->>V: requirement + candidate cases only
+      V-->>T: verdict per case (fail-closed)
+      T->>DB: save passing cases (+ verdict)
+    else flag_requirement
+      T->>DB: store flag
+    end
+    T-->>L: result or {error} → back to the model
+  end
+  L-->>S: stop reason, steps, tokens
+  S->>DB: save agent run
+```
+
+| Component | Input contract | Output contract | Failure modes and handling |
+|---|---|---|---|
+| `lib/agent/loop.ts` | model, system, task, tool specs, budget `{maxSteps 8, maxTokens 60 000, maxMs 300 000}` | `{ stopReason, steps, usage, budgetTokens, toolCalls, invalidToolCalls }` | budget hit → `max_steps` / `token_budget` / `time_budget`; reply without tools → one nudge, then `no_tool_call`; malformed reply → 2 recoveries, then `error`; provider error → `error` (HTTP error if nothing was saved) |
+| `lib/agent/tools.ts` | tool name + raw JSON arguments | JSON result or `{ error: { code, message, details } }` | `unknown_tool`, `invalid_json`, `invalid_arguments`, `too_many`, `requirement_flagged`, `already_saved`, `nothing_saved`, `verifier_failed` — never thrown to the loop |
+| `lib/agent/verifier.ts` | requirement + candidate cases (no analysis, no conversation) | per case `{ verdict, issues[] }`; any issue ⇒ fail | invalid output → 1 retry → error ⇒ the save fails closed; same model as generator ⇒ configuration error |
+| `lib/ai/chat.ts` | system, messages, tools / JSON mode, deadline | text, tool calls, usage, finish reason | 429 → wait `Retry-After` (≤ 3 retries, ≤ 60 s, not past the deadline); pacing from `x-ratelimit-*` headers; 5xx → 1 retry; Groq `tool_use_failed` → recoverable `invalid_response` |
+
+- **Model registry** (`lib/ai/models.ts`): roles *analyst*, *generator*, *verifier* per profile — `groq` (cloud,
+  IDs checked against `GET /models` on 2026-12-02), `ollama` (local, $0), `anthropic`, `openai`, `demo`; per-role env
+  overrides `AI_MODEL_ANALYST`, `AI_MODEL_GENERATOR`, `AI_MODEL_VERIFIER`.
+- **Tracing** (`lib/ai/trace.ts`): one JSON line per model call attempt — run id, requirement, role, step, attempt,
+  model, status, latency, input/cached/uncached/output/reasoning tokens, cost. Fields a provider does not report are
+  `"не повідомлено"`, never 0. The app writes to `data/traces/calls.jsonl` (git-ignored); eval runs write to
+  `docs/traces/`.
+- **Demo profile**: the scripted generator (`lib/agent/demo-model.ts`) and the rule-based verifier (duplicates only)
+  use the same loop and tools; everything they produce is labelled as not AI.
+
 ## 6. Review rules and coverage
 
 - Generated cases are inserted with `status = draft`. Only explicit user actions set `approved`/`rejected`.
@@ -201,7 +293,9 @@ sequenceDiagram
 - Keys only in server env vars; `.env*` git-ignored; `.env.example` documents variables.
 - Input validated with zod at every endpoint; SQL uses prepared statements only.
 - CSV export escapes formula-leading values (`=`, `+`, `@`, `-text`) against spreadsheet injection.
-- Requirement text is delimited and declared as data in prompts.
+- Requirement text is delimited and declared as data in prompts; the generator can flag prompt injection, and its
+  tool arguments are validated before anything is written. Untrusted inputs are listed in §1.
+- Call traces contain ids, token counts and timing — never keys or prompt text.
 - No authentication: the app is a single-user local tool (documented limitation).
 
 ## 8. Deployment notes
