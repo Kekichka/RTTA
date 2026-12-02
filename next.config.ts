@@ -1,13 +1,5 @@
-/** @type {import('next').NextConfig} */
-const nextConfig = {
-  typescript: {
-    // Ігнорувати помилки TypeScript при збірці (ВАЖЛИВО)
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    // Ігнорувати помилки ESLint при збірці
-    ignoreDuringBuilds: true,
-  },
-};
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {};
 
 export default nextConfig;
