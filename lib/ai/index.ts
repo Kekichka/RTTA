@@ -9,7 +9,7 @@ type Env = Record<string, string | undefined>;
 /**
  * Selects the provider from environment variables (server-side only).
  *   AI_PROVIDER = anthropic | openai-compatible | demo   (optional — auto-detected from available keys)
- *   ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL, AI_MODEL, AI_TIMEOUT_MS
+ *   ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL, AI_MODEL, AI_TIMEOUT_MS, AI_MAX_TOKENS (OpenAI-compatible only)
  */
 export function resolveProvider(env: Env = process.env): { provider: AIProvider; note?: string } {
   const requested = (env.AI_PROVIDER || "").trim().toLowerCase();
@@ -25,6 +25,9 @@ export function resolveProvider(env: Env = process.env): { provider: AIProvider;
           model,
           env.OPENAI_BASE_URL || "https://api.openai.com/v1",
           timeout,
+          undefined,
+          undefined,
+          Number(env.AI_MAX_TOKENS) > 0 ? Number(env.AI_MAX_TOKENS) : undefined,
         )
       : null;
 
@@ -65,6 +68,25 @@ export function getProvider(): AIProvider {
 
 export function getProviderStatus(): ProviderStatus {
   if (override) return { provider: override.name, model: override.model, isDemo: override.isDemo };
-  const { provider, note } = resolveProvider();
-  return { provider: provider.name, model: provider.model, isDemo: provider.isDemo, note };
+  const env = process.env;
+  const { provider, note } = resolveProvider(env);
+  const status: ProviderStatus = { provider: provider.name, model: provider.model, isDemo: provider.isDemo, note };
+  if (provider.name === "anthropic") {
+    status.endpoint = hostOf(env.ANTHROPIC_BASE_URL || "https://api.anthropic.com");
+    status.keyConfigured = !!env.ANTHROPIC_API_KEY;
+  } else if (provider.name === "openai-compatible") {
+    status.endpoint = hostOf(env.OPENAI_BASE_URL || "https://api.openai.com/v1");
+    status.keyConfigured = !!env.OPENAI_API_KEY;
+  }
+  if (!provider.isDemo) status.timeoutMs = Number(env.AI_TIMEOUT_MS) > 0 ? Number(env.AI_TIMEOUT_MS) : 90_000;
+  return status;
+}
+
+/** Host only — never the path, query or embedded credentials of a configured URL. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "invalid URL";
+  }
 }

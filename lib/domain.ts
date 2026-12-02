@@ -17,7 +17,7 @@ export type TestType = (typeof TEST_TYPES)[number];
 export const TEST_TYPE_LABELS: Record<TestType, string> = {
   positive: "Positive",
   negative: "Negative",
-  boundary: "Boundary",
+  boundary: "Boundary value",
   edge_case: "Edge case",
   validation: "Validation",
   security: "Access control",
@@ -214,6 +214,10 @@ export interface RequirementSummary extends Requirement {
   testCaseCount: number;
   approvedCount: number;
   hasAnalysis: boolean;
+  /** The latest analysis was made for an older title/description. */
+  analysisStale: boolean;
+  /** Generated test cases created before the requirement's last content change. */
+  outdatedTestCount: number;
 }
 
 export interface ProviderStatus {
@@ -222,4 +226,9 @@ export interface ProviderStatus {
   isDemo: boolean;
   /** Human-readable reason when the app fell back to demo mode. */
   note?: string;
+  /** Host name of the API endpoint (no path, credentials or keys). */
+  endpoint?: string;
+  /** Whether an API key is present in the server environment (the key itself is never returned). */
+  keyConfigured?: boolean;
+  timeoutMs?: number;
 }

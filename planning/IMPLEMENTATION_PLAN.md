@@ -18,20 +18,27 @@ Branch: `feature/rtta-mvp` (nothing pushed; no commits made by the assistant wit
 - [x] App shell, Workspace, Test Suite, Traceability UI (responsive)
 - [x] Landing page cleanup (fake analysis/statistics removed, CTAs link to the app)
 - [x] Export CSV / JSON (filters respected, formula-injection safe)
-- [x] Vitest: 51 tests passing (unit + integration)
-- [x] Playwright E2E: 2 tests passing (system Edge, demo mode)
+- [x] Vitest: 64 tests passing (unit + integration)
+- [x] Playwright E2E: 3 tests passing (system Edge, demo mode)
 - [x] Quality-evaluation harness (`npm run eval`) + demo baseline
 - [x] README, .env.example
 - [x] docs/ARCHITECTURE.md, docs/TESTING.md, docs/REFERENCES.md, docs/COURSEWORK.md (9 chapters per template)
 - [x] Screenshots in docs/screenshots
 
 ## Remaining / next steps
-- [ ] **User:** provide an LLM API key (or local Ollama) → run `npm run eval` with it and add real results to
-      COURSEWORK §6.4 / TESTING.md. Real-provider adapters are only tested with mocked transports so far.
+- [x] Live evaluation with Groq `openai/gpt-oss-120b` (2 runs) + UI check; results in TESTING.md, COURSEWORK §6.4,
+      `docs/evaluation/`. Gemini attempts failed (503/429/timeouts).
+- [x] UI/logic fixes round: workspace tabs with counts, stale-analysis detection, `[TBD]` badges with Copy/Apply,
+      clickable stepper and RTM links to the filtered Test Suite, provider status dialog, domain-aware demo mode.
+- [x] Prompt v2 after manual review of run 1 (no new facts in improved wording, "(assumption)" labels);
+      echoed prompt tags stripped by the validator.
+- [ ] Open: `basedOnAssumption` is still set on almost every case by gpt-oss-120b; consider dropping or
+      recomputing the flag.
+- [ ] Optional: evaluate more models / more runs; add expert grading beyond keyword matching.
 - [ ] **User/supervisor:** confirm items marked `[УТОЧНИТИ]` in COURSEWORK.md (title page, citation standard,
       caption format, AI-use declaration, listings volume).
 - [ ] Generate the final .docx from the reviewed Markdown (deliberately not done yet, per instructions).
-- [ ] Optional: commit the work on `feature/rtta-mvp` (no commits made yet).
+- [x] Initial commit on `feature/rtta-mvp` (875aa27); later changes awaiting review before the next commit.
 
 ## Known issues
 - `node:sqlite` prints an ExperimentalWarning on Node 22/24 (harmless).
@@ -47,5 +54,5 @@ Branch: `feature/rtta-mvp` (nothing pushed; no commits made by the assistant wit
 - PDF import skipped (unreliable without extra heavy deps); TXT/MD import supported.
 
 ## Blockers / needs from the user
-- No LLM API key available in the dev environment → real-provider calls could not be executed end-to-end
-  by the assistant; the provider code is covered by tests with mocked HTTP responses.
+- None for the MVP. Groq free tier: 8k tokens/minute → analysis and generation of one requirement must be
+  ~1 minute apart; the adapter retries once after a short `Retry-After`.

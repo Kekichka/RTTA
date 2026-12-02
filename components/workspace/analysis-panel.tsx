@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, HelpCircle, Lightbulb, ListChecks, Quote } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCopy, FilePen, HelpCircle, Lightbulb, ListChecks, Quote } from "lucide-react";
 import { ISSUE_CATEGORY_LABELS, type Analysis } from "@/lib/domain";
-import { Badge, cx } from "../ui";
+import { Badge, Button, useToast } from "../ui";
+import { TbdText, countTbd } from "./tbd-text";
 
 const SEVERITY_TONE = { high: "rose", medium: "amber", low: "neutral" } as const;
 
@@ -27,28 +28,33 @@ const List = ({ items, empty }: { items: string[]; empty: string }) =>
       {items.map((x, i) => (
         <li key={i} className="flex gap-2.5 text-sm leading-relaxed text-zinc-300">
           <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-emerald-400" />
-          {x}
+          <span><TbdText text={x} /></span>
         </li>
       ))}
     </ul>
   );
 
-export function AnalysisPanel({ analysis, stale }: { analysis: Analysis; stale: boolean }) {
+/** Who produced the analysis and when. */
+export function AnalysisOrigin({ analysis }: { analysis: Analysis }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+      {analysis.isDemo ? (
+        <Badge tone="amber" title="Rule-based keyword heuristics — not produced by an AI model">Demo analysis · not AI</Badge>
+      ) : (
+        <Badge tone="violet">AI analysis · {analysis.model}</Badge>
+      )}
+      <span>{new Date(analysis.createdAt).toLocaleString()}</span>
+    </div>
+  );
+}
+
+/** Summary and issues found. */
+export function AnalysisPanel({ analysis }: { analysis: Analysis }) {
   const r = analysis.result;
   return (
-    <div className="space-y-7" data-testid="analysis-panel">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-        {analysis.isDemo ? (
-          <Badge tone="amber" title="Rule-based keyword heuristics — not produced by an AI model">Demo analysis · not AI</Badge>
-        ) : (
-          <Badge tone="violet">AI analysis · {analysis.model}</Badge>
-        )}
-        <span>{new Date(analysis.createdAt).toLocaleString()}</span>
-        {stale && <Badge tone="amber">Requirement changed since this analysis — re-run it</Badge>}
-      </div>
-
+    <div className="space-y-6" data-testid="analysis-panel">
+      <AnalysisOrigin analysis={analysis} />
       <p className="text-sm leading-relaxed text-zinc-300">{r.summary}</p>
-
       <Section icon={<AlertTriangle className="h-4 w-4" />} title="Issues found" count={r.issues.length}>
         {r.issues.length === 0 ? (
           <p className="text-sm text-zinc-500">No issues were reported.</p>
@@ -62,7 +68,7 @@ export function AnalysisPanel({ analysis, stale }: { analysis: Analysis; stale: 
                 </div>
                 {issue.excerpt && (
                   <p className="mb-1 flex gap-1.5 text-xs italic text-zinc-500">
-                    <Quote className="h-3 w-3 shrink-0 mt-0.5" />“{issue.excerpt}”
+                    <Quote className="mt-0.5 h-3 w-3 shrink-0" />“{issue.excerpt}”
                   </p>
                 )}
                 <p className="text-sm leading-relaxed text-zinc-200">{issue.description}</p>
@@ -70,6 +76,44 @@ export function AnalysisPanel({ analysis, stale }: { analysis: Analysis; stale: 
             ))}
           </ul>
         )}
+      </Section>
+    </div>
+  );
+}
+
+/** Improved wording (with [TBD] markers), questions, assumptions and acceptance criteria. */
+export function ImprovedSpecPanel({ analysis, onApply }: { analysis: Analysis; onApply: (text: string) => void }) {
+  const r = analysis.result;
+  const toast = useToast();
+  const tbd = countTbd(r.improvedRequirement);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(r.improvedRequirement);
+      toast("Suggested wording copied", "success");
+    } catch {
+      toast("Copying is not available in this browser — select the text manually", "error");
+    }
+  };
+
+  return (
+    <div className="space-y-7" data-testid="improved-spec">
+      <AnalysisOrigin analysis={analysis} />
+
+      <Section icon={<CheckCircle2 className="h-4 w-4" />} title="Suggested improved wording">
+        <div className="whitespace-pre-wrap rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-4 text-sm leading-relaxed text-zinc-200" data-testid="improved-wording">
+          {r.improvedRequirement ? <TbdText text={r.improvedRequirement} /> : "—"}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="secondary" icon={<ClipboardCopy className="h-4 w-4" />} onClick={copy} disabled={!r.improvedRequirement}>Copy</Button>
+          <Button size="sm" variant="secondary" icon={<FilePen className="h-4 w-4" />} onClick={() => onApply(r.improvedRequirement)} disabled={!r.improvedRequirement}>
+            Apply to requirement…
+          </Button>
+          {tbd > 0 && <Badge tone="amber">{tbd} item{tbd === 1 ? "" : "s"} to clarify</Badge>}
+        </div>
+        <p className="text-xs text-zinc-500">
+          Suggestion only — “Apply” opens the requirement editor pre-filled with this text so you can resolve the TBD markers before saving.
+        </p>
       </Section>
 
       <div className="grid gap-7 md:grid-cols-2">
@@ -80,13 +124,6 @@ export function AnalysisPanel({ analysis, stale }: { analysis: Analysis; stale: 
           <List items={r.assumptions} empty="No assumptions were needed." />
         </Section>
       </div>
-
-      <Section icon={<CheckCircle2 className="h-4 w-4" />} title="Suggested improved wording">
-        <p className={cx("whitespace-pre-wrap rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-4 text-sm leading-relaxed text-zinc-200")}>
-          {r.improvedRequirement || "—"}
-        </p>
-        <p className="text-xs text-zinc-500">Suggestion only — the original requirement is not changed. [TBD] marks information that must be clarified.</p>
-      </Section>
 
       <Section icon={<ListChecks className="h-4 w-4" />} title="Suggested acceptance criteria" count={r.acceptanceCriteria.length}>
         <List items={r.acceptanceCriteria} empty="No acceptance criteria suggested." />

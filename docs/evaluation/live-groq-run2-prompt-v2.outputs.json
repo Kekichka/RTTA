@@ -1,0 +1,1601 @@
+{
+  "provider": "openai-compatible",
+  "model": "openai/gpt-oss-120b",
+  "outputs": [
+    {
+      "code": "B-01",
+      "analysis": {
+        "summary": "The requirement describes a password‑reset feature but lacks essential details needed for test design.",
+        "issues": [
+          {
+            "category": "ambiguity",
+            "severity": "medium",
+            "excerpt": "reset my password using my email address",
+            "description": "It is unclear whether the system should send a reset link, a temporary password, or another mechanism."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No description of the steps (e.g., request form, email content, token handling) is provided."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No details on token security (length, format, expiration) are given."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "Password rules for the new password (complexity, confirmation) are not specified."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No rate‑limiting or abuse‑prevention rules are mentioned."
+          },
+          {
+            "category": "missing_precondition",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement assumes the user is \"registered\" but does not state that the email must be verified or that the account must be active."
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No acceptance criteria are defined to verify the feature works as intended."
+          },
+          {
+            "category": "edge_case",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "Scenarios such as non‑existent email, multiple accounts with the same email, expired/used token, email delivery failure, and reuse of old passwords are not addressed."
+          }
+        ],
+        "questions": [
+          "What exact mechanism is used to reset the password (reset link, temporary password, code, etc.)?",
+          "Should the email address be verified before a reset can be requested?",
+          "What are the security requirements for the reset token (length, format, expiration time)?",
+          "What password complexity rules apply to the new password?",
+          "Is there a limit on how many reset requests can be made within a given time frame?",
+          "How should the system behave if the email does not exist in the system?",
+          "What is the expected user interface flow (e.g., \"Forgot password\" link, input field, confirmation page)?",
+          "What should happen if the reset email is not delivered (bounce, retry, user notification)?"
+        ],
+        "assumptions": [
+          "The user has a verified, active email address associated with the account.",
+          "The system will send a password‑reset link containing a secure token to that email address.",
+          "The token is valid for a limited time and becomes invalid after a single use.",
+          "The user must set a new password that meets the application’s password policy.",
+          "The system enforces rate‑limiting to prevent abuse."
+        ],
+        "improvedRequirement": "As a registered user, I want to reset my password using my email address so that I can regain access to my account. The system shall send a password‑reset link to the user's registered email address [TBD: must the email be verified?]. The link shall contain a secure token [TBD: token format, length, expiration time]. The user shall be able to set a new password via the link [TBD: password complexity rules, confirmation requirement]. The token shall become invalid after use or after expiration [TBD: expiration duration]. The process shall limit the number of reset requests per time period [TBD: rate‑limit values].",
+        "acceptanceCriteria": [
+          "Given a registered user with a verified email address, when the user requests a password reset, then the system sends an email containing a reset link (assumption).",
+          "Given a user who receives a reset email, when the user clicks the link before the token expires, then the system displays a page to enter a new password (assumption).",
+          "Given a user on the new‑password page, when the user enters a password that meets the policy and confirms it, then the system updates the password and invalidates the token (assumption).",
+          "Given a user who clicks an expired or already‑used reset link, when the link is accessed, then the system shows an error message indicating the link is invalid (assumption).",
+          "Given a request for password reset with an email that does not exist in the system, when the request is submitted, then the system responds with a generic success message without revealing account existence (assumption)."
+        ]
+      },
+      "testCases": [
+        {
+          "title": "Successful password reset request",
+          "description": "Registered user requests a reset and receives a reset link via email.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "User account exists and email is verified"
+          ],
+          "steps": [
+            "Navigate to password‑reset page",
+            "Enter registered email address",
+            "Submit the request"
+          ],
+          "expectedResult": "System shows generic success message and sends an email containing a reset link to the address",
+          "testData": "email=user@example.com",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reset link leads to new‑password page",
+          "description": "User clicks a valid reset link before token expires.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Reset email received with valid token",
+            "Token not expired"
+          ],
+          "steps": [
+            "Open email",
+            "Click the reset link"
+          ],
+          "expectedResult": "System displays a page prompting for new password and confirmation",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Password change with compliant new password",
+          "description": "User sets a new password that satisfies the password policy.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "User is on new‑password page",
+            "Token is valid"
+          ],
+          "steps": [
+            "Enter new password meeting policy",
+            "Confirm the same password",
+            "Submit"
+          ],
+          "expectedResult": "System updates the account password, invalidates the token and shows success confirmation",
+          "testData": "newPassword=Abcdef1!",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reset request with non‑existent email",
+          "description": "User submits an email address that is not in the system.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [],
+          "steps": [
+            "Navigate to password‑reset page",
+            "Enter unknown email address",
+            "Submit the request"
+          ],
+          "expectedResult": "System shows the same generic success message without indicating that the email is unknown",
+          "testData": "email=unknown@example.com",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reset request with empty email field",
+          "description": "User attempts to submit the form without providing an email.",
+          "type": "validation",
+          "priority": "high",
+          "preconditions": [],
+          "steps": [
+            "Navigate to password‑reset page",
+            "Leave email field blank",
+            "Submit the request"
+          ],
+          "expectedResult": "System displays a validation error stating that the email field is required",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reset request with malformed email",
+          "description": "User enters an email that does not match standard format.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [],
+          "steps": [
+            "Navigate to password‑reset page",
+            "Enter \"invalid-email\"",
+            "Submit the request"
+          ],
+          "expectedResult": "System displays a validation error indicating an invalid email format",
+          "testData": "email=invalid-email",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Expired reset token",
+          "description": "User clicks a reset link after the token’s validity period has elapsed.",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "Reset email received",
+            "Token expiration time passed"
+          ],
+          "steps": [
+            "Open email",
+            "Click the expired reset link"
+          ],
+          "expectedResult": "System shows an error message that the link is invalid or expired",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reuse of already‑used token",
+          "description": "User attempts to use a reset link that has already been consumed.",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "Token was used to successfully change password"
+          ],
+          "steps": [
+            "Open email",
+            "Click the same reset link again"
+          ],
+          "expectedResult": "System shows an error indicating the link is no longer valid",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Password and confirmation mismatch",
+          "description": "User enters two different values on the new‑password page.",
+          "type": "validation",
+          "priority": "high",
+          "preconditions": [
+            "User is on new‑password page with valid token"
+          ],
+          "steps": [
+            "Enter new password \"Abcdef1!\"",
+            "Enter confirmation \"Abcdef2!\"",
+            "Submit"
+          ],
+          "expectedResult": "System displays an error that the passwords do not match",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Password meets minimum length boundary",
+          "description": "User sets a new password exactly at the minimum length required by policy.",
+          "type": "boundary",
+          "priority": "medium",
+          "preconditions": [
+            "User is on new‑password page with valid token"
+          ],
+          "steps": [
+            "Enter new password of 8 characters meeting other rules",
+            "Confirm the same password",
+            "Submit"
+          ],
+          "expectedResult": "System accepts the password, updates the account and shows success",
+          "testData": "newPassword=Abc12345",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Token format validation",
+          "description": "System validates that the token in the reset link conforms to expected format.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "Reset email contains a token"
+          ],
+          "steps": [
+            "Manipulate the link to contain a malformed token (e.g., short string)",
+            "Click the link"
+          ],
+          "expectedResult": "System rejects the request and shows an invalid‑link error",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Rate limiting on reset requests",
+          "description": "User exceeds allowed number of reset requests within a short period.",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "User has already submitted 5 reset requests in the last minute"
+          ],
+          "steps": [
+            "Submit another password‑reset request with the same email"
+          ],
+          "expectedResult": "System returns a generic throttling message and does not send another email",
+          "testData": "email=user@example.com",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Multiple accounts sharing the same email",
+          "description": "Two active accounts are associated with the same email address.",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "Account A and Account B both use email shared@example.com"
+          ],
+          "steps": [
+            "Navigate to password‑reset page",
+            "Enter shared@example.com",
+            "Submit the request"
+          ],
+          "expectedResult": "System sends a single reset email; subsequent link usage determines which account is affected according to system policy (e.g., first match)",
+          "testData": "email=shared@example.com",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Email delivery failure handling",
+          "description": "SMTP service is unavailable when sending the reset email.",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "Email server down"
+          ],
+          "steps": [
+            "Navigate to password‑reset page",
+            "Enter registered email",
+            "Submit the request"
+          ],
+          "expectedResult": "System logs the failure and shows a generic success message without confirming email delivery",
+          "testData": "email=user@example.com",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Token validity exactly at expiration boundary",
+          "description": "User clicks the reset link at the precise moment before token expiry.",
+          "type": "edge_case",
+          "priority": "medium",
+          "preconditions": [
+            "Token expires after 15 minutes",
+            "Link clicked at 14:59 minutes"
+          ],
+          "steps": [
+            "Open email",
+            "Click the reset link immediately before expiry"
+          ],
+          "expectedResult": "System accepts the token, displays new‑password page",
+          "testData": "",
+          "basedOnAssumption": true
+        }
+      ]
+    },
+    {
+      "code": "B-02",
+      "analysis": {
+        "summary": "The requirement lacks clear definitions for the 30‑minute window, fulfillment state, cancellation method, and post‑window behavior, making it hard to design tests.",
+        "issues": [
+          {
+            "category": "ambiguity",
+            "severity": "high",
+            "excerpt": "within 30 minutes of placing it",
+            "description": "It is unclear whether the 30‑minute period starts at order creation, payment confirmation, or another event."
+          },
+          {
+            "category": "missing_precondition",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No condition is stated that the order must not have entered fulfillment before cancellation is allowed."
+          },
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "The requirement does not specify how the customer initiates the cancellation (UI button, API, etc.)."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "medium",
+            "excerpt": "before fulfillment",
+            "description": "The term \"fulfillment\" is not defined; it is unknown which order status marks the start of fulfillment."
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No acceptance criteria are provided to verify the cancellation behavior."
+          },
+          {
+            "category": "edge_case",
+            "severity": "medium",
+            "excerpt": "within 30 minutes",
+            "description": "Edge cases such as exactly 30 minutes, time‑zone differences, and system clock drift are not addressed."
+          },
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "The required system response when a cancellation is attempted after the 30‑minute window is not described."
+          }
+        ],
+        "questions": [
+          "From which timestamp is the 30‑minute window calculated (order creation, payment confirmation, or another event)?",
+          "What exact event or status defines \"fulfillment\" for an order?",
+          "Are there order types that are excluded from cancellation (e.g., digital goods, pre‑orders)?",
+          "What should the system do if a cancellation is attempted after the 30‑minute window (error message, penalty, etc.)?",
+          "How does the customer initiate the cancellation (UI button, API endpoint, etc.)?",
+          "Should inventory be restored and payment refunded automatically upon successful cancellation?",
+          "Which time reference is used for the 30‑minute calculation (server time, user’s local time, UTC)?",
+          "Is a cancellation request exactly at the 30‑minute mark considered within the window or outside it?"
+        ],
+        "assumptions": [
+          "The 30‑minute window is measured from the moment the order is created in the system.",
+          "Fulfillment starts when the order status changes to \"Processing\" or when a shipping label is generated.",
+          "All order types are cancellable unless they have entered fulfillment.",
+          "Cancellation is performed via a \"Cancel Order\" button on the order details page.",
+          "Successful cancellation restores inventory and triggers a full refund.",
+          "Server time (UTC) is used for all time calculations.",
+          "A request made exactly at 30 minutes is treated as within the allowed window."
+        ],
+        "improvedRequirement": "As a logged-in customer, I want to cancel an order within 30 minutes of placing it [TBD: measured from order creation, payment confirmation, or another event?] so that I can correct mistakes before fulfillment [TBD: define the fulfillment trigger]. The system must allow cancellation only if the order has not yet entered fulfillment [TBD: list excluded order types or statuses]. Cancellation is performed via [TBD: UI button, API endpoint, etc.]. If a cancellation is attempted after the 30‑minute window, the system must reject the request with an appropriate message [TBD: specify message and any penalties]. Upon successful cancellation, inventory is restored and the payment is refunded [TBD: refund policy].",
+        "acceptanceCriteria": [
+          "Given a logged-in customer has placed an order, when they request cancellation within 30 minutes from the defined start point, then the order is cancelled, inventory is restored, the payment is refunded, and a confirmation message is shown (assumption).",
+          "Given a logged-in customer has placed an order, when they request cancellation after the 30‑minute window, then the system denies the request and displays a message that the cancellation period has expired (assumption).",
+          "Given a logged-in customer has placed an order that has already entered fulfillment, when they request cancellation within 30 minutes, then the system denies the request because fulfillment has started (assumption).",
+          "Given a logged-in customer attempts cancellation exactly at 30 minutes from the start point, then the system treats the request as within the allowed window (assumption)."
+        ]
+      },
+      "testCases": [
+        {
+          "title": "Cancel order within allowed window",
+          "description": "Verify a logged-in customer can cancel an order 10 minutes after placement.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 10 minutes ago",
+            "Order status is not fulfillment"
+          ],
+          "steps": [
+            "Navigate to order details page",
+            "Click Cancel Order button"
+          ],
+          "expectedResult": "Order status changes to Cancelled, inventory is restored, full refund is issued, and a confirmation message is displayed.",
+          "testData": "orderId=12345, cancelTime=10min after creation",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Cancel order exactly at 30‑minute limit",
+          "description": "Verify cancellation request made exactly 30 minutes after order placement is accepted.",
+          "type": "boundary",
+          "priority": "high",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed exactly 30 minutes ago",
+            "Order not in fulfillment"
+          ],
+          "steps": [
+            "Navigate to order details page",
+            "Click Cancel Order button"
+          ],
+          "expectedResult": "Order is cancelled and confirmation shown.",
+          "testData": "orderId=12346, cancelTime=30min after creation",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Cancel order after 30‑minute window",
+          "description": "Verify cancellation is denied when request is made after the allowed period.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 31 minutes ago",
+            "Order not in fulfillment"
+          ],
+          "steps": [
+            "Navigate to order details page",
+            "Click Cancel Order button"
+          ],
+          "expectedResult": "System displays message that cancellation period has expired and order remains unchanged.",
+          "testData": "orderId=12347, cancelTime=31min after creation",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Cancel order that has entered fulfillment within window",
+          "description": "Verify cancellation is denied if order status is Processing even though request is within 30 minutes.",
+          "type": "business_logic",
+          "priority": "high",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 15 minutes ago",
+            "Order status changed to Processing"
+          ],
+          "steps": [
+            "Navigate to order details page",
+            "Click Cancel Order button"
+          ],
+          "expectedResult": "System denies cancellation with message that order has entered fulfillment.",
+          "testData": "orderId=12348",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Cancellation attempt by unauthenticated user",
+          "description": "Verify system requires login before allowing cancellation.",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "User is not logged in",
+            "Valid order exists"
+          ],
+          "steps": [
+            "Attempt to access cancellation endpoint or button"
+          ],
+          "expectedResult": "System redirects to login page or returns authentication required error.",
+          "testData": "",
+          "basedOnAssumption": false
+        },
+        {
+          "title": "Customer tries to cancel another customer's order",
+          "description": "Verify authorization prevents cancelling orders not owned by the user.",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "Customer A is logged in",
+            "Order belongs to Customer B, placed 5 minutes ago"
+          ],
+          "steps": [
+            "Navigate to order details of Customer B's order via URL",
+            "Click Cancel Order button"
+          ],
+          "expectedResult": "System returns authorization error and order status unchanged.",
+          "testData": "orderId=12349 (belongs to other user)",
+          "basedOnAssumption": false
+        },
+        {
+          "title": "Cancel with malformed order ID",
+          "description": "Verify input validation rejects non‑numeric order identifier.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "Customer is logged in"
+          ],
+          "steps": [
+            "Send cancellation request with orderId='ABCXYZ'"
+          ],
+          "expectedResult": "System returns validation error indicating invalid order identifier.",
+          "testData": "orderId=ABCXYZ",
+          "basedOnAssumption": false
+        },
+        {
+          "title": "Cancel with missing order ID",
+          "description": "Verify system handles missing required parameter.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "Customer is logged in"
+          ],
+          "steps": [
+            "Send cancellation request without orderId parameter"
+          ],
+          "expectedResult": "System returns error stating order identifier is required.",
+          "testData": "",
+          "basedOnAssumption": false
+        },
+        {
+          "title": "Cancellation request during server clock drift",
+          "description": "Verify that cancellation at 30 minutes 5 seconds according to client but within 30 minutes on server is accepted.",
+          "type": "edge_case",
+          "priority": "low",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 30 minutes ago according to server clock",
+            "Client clock is 5 seconds ahead"
+          ],
+          "steps": [
+            "Send cancellation request"
+          ],
+          "expectedResult": "Server processes request as within window and cancels order.",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Time‑zone handling for cancellation window",
+          "description": "Verify cancellation window is calculated correctly when order placed in different time zone.",
+          "type": "edge_case",
+          "priority": "medium",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 20 minutes ago in UTC+2",
+            "Server uses UTC"
+          ],
+          "steps": [
+            "Send cancellation request"
+          ],
+          "expectedResult": "Server correctly interprets order timestamp in UTC and allows cancellation.",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Inventory restored after successful cancellation",
+          "description": "Verify inventory count increases after order is cancelled.",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 10 minutes ago",
+            "Item stock = 5 before order"
+          ],
+          "steps": [
+            "Cancel the order",
+            "Query inventory for the item"
+          ],
+          "expectedResult": "Item stock returns to 5.",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Refund issued after successful cancellation",
+          "description": "Verify payment is refunded when order is cancelled.",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 10 minutes ago",
+            "Payment captured"
+          ],
+          "steps": [
+            "Cancel the order",
+            "Check payment transaction status"
+          ],
+          "expectedResult": "Transaction status shows full refund.",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Cancel order after it is shipped",
+          "description": "Verify cancellation is denied once order status is Shipped.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 2 hours ago",
+            "Order status = Shipped"
+          ],
+          "steps": [
+            "Attempt cancellation"
+          ],
+          "expectedResult": "System denies request with message that order cannot be cancelled after shipping.",
+          "testData": "",
+          "basedOnAssumption": false
+        },
+        {
+          "title": "System error during cancellation request",
+          "description": "Verify user receives generic error message when internal server error occurs.",
+          "type": "error_handling",
+          "priority": "low",
+          "preconditions": [
+            "Customer is logged in",
+            "Order placed 5 minutes ago",
+            "Server is configured to throw 500 on cancellation"
+          ],
+          "steps": [
+            "Send cancellation request"
+          ],
+          "expectedResult": "User sees error message 'Unable to process cancellation, please try again later.'",
+          "testData": "",
+          "basedOnAssumption": false
+        },
+        {
+          "title": "Cancellation with expired authentication token",
+          "description": "Verify request with expired token is rejected.",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "Customer logged in, token expired",
+            "Order placed 5 minutes ago"
+          ],
+          "steps": [
+            "Send cancellation request with expired token"
+          ],
+          "expectedResult": "System returns authentication timeout error and does not cancel order.",
+          "testData": "",
+          "basedOnAssumption": false
+        }
+      ]
+    },
+    {
+      "code": "B-03",
+      "analysis": {
+        "summary": "User can upload a profile picture with format and size constraints.",
+        "issues": [
+          {
+            "category": "missing_precondition",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement does not state that the user must be authenticated or have a profile before uploading a picture."
+          },
+          {
+            "category": "ambiguity",
+            "severity": "medium",
+            "excerpt": "(JPG or PNG, max 5 MB)",
+            "description": "It is unclear whether both extensions (.jpg, .jpeg, .png) are accepted, whether case matters, and which MIME types are considered valid."
+          },
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "No UI location (e.g., profile settings page) or API endpoint for the upload is defined."
+          },
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "The requirement does not specify the response format, success/failure messages, or status codes returned after an upload."
+          },
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "Behaviour when the file exceeds the 5 MB limit is not described (error handling, user feedback)."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "low",
+            "excerpt": "so that other users can recognise me",
+            "description": "The business rule does not define how the picture will be displayed to other users (size, placement, cropping)."
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No acceptance criteria are provided to verify the functionality."
+          },
+          {
+            "category": "edge_case",
+            "severity": "medium",
+            "excerpt": "max 5 MB",
+            "description": "Unclear handling for files exactly 5 MB, slightly over 5 MB, zero‑byte files, corrupted images, or animated PNGs."
+          }
+        ],
+        "questions": [
+          "Must the user be logged in before uploading a picture?",
+          "Which file extensions and MIME types are accepted (e.g., .jpeg, .JPG, .PNG)?",
+          "Is there a maximum image dimension (width/height) or aspect‑ratio requirement?",
+          "Will the system automatically resize or crop the image?",
+          "Where in the UI is the upload functionality located?",
+          "What is the API endpoint (method, URL) for the upload?",
+          "What response format and status codes should be returned on success or failure?",
+          "How should the system handle files that exceed the size limit?",
+          "What error messages should be shown to the user for each failure scenario?",
+          "How and where will the uploaded picture be displayed to other users?"
+        ],
+        "assumptions": [
+          "The user must be authenticated before accessing the upload feature.",
+          "Upload is performed from a \"Profile Settings\" page via a standard multipart/form‑data POST request.",
+          "Accepted extensions are .jpg, .jpeg, and .png (case‑insensitive) with corresponding image/* MIME types.",
+          "The system will reject files larger than 5 MB and return a clear error message.",
+          "Uploaded images are stored securely and displayed as a 150 px square thumbnail on other users' profile views."
+        ],
+        "improvedRequirement": "As a logged‑in user, I want to upload a profile picture (JPG or PNG, max 5 MB) [TBD: accepted extensions and MIME types, case sensitivity] so that other users can recognise me [TBD: display size, placement, cropping]. The upload is performed from the profile settings page via a POST /api/profile/picture endpoint [TBD: exact endpoint]. The system must validate file type, size, and dimensions [TBD: max dimensions, aspect‑ratio] and return a success response with the picture URL or an error message indicating the reason for failure (e.g., unsupported format, size exceeds limit).",
+        "acceptanceCriteria": [
+          "Given a logged‑in user on the profile settings page, when the user selects a valid JPG image of 4.8 MB and clicks Upload, then the picture is stored, a 200 OK response with the image URL is returned, and the new picture appears on the user's profile (assumption).",
+          "Given a logged‑in user, when the user attempts to upload a PNG image of 5.2 MB, then the upload is rejected, a 400 Bad Request response with an error message \"File size exceeds 5 MB\" is returned, and the existing profile picture remains unchanged (assumption).",
+          "Given a logged‑in user, when the user selects a file with a .gif extension, then the upload is rejected with an error message \"Unsupported file type\" (assumption).",
+          "Given a logged‑in user, when the user uploads an image exactly 5 MB in size, then the upload succeeds (boundary case).",
+          "Given a logged‑in user, when the user uploads a corrupted image file with a .jpg extension, then the upload is rejected with an error message \"Invalid image file\" (assumption)."
+        ]
+      },
+      "testCases": [
+        {
+          "title": "Upload valid JPG under size limit",
+          "description": "User uploads a JPG image smaller than 5 MB.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "User is logged in",
+            "User is on Profile Settings page"
+          ],
+          "steps": [
+            "Select file \"photo_small.jpg\" (4 MB)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 200 OK with image URL, picture is stored, and new thumbnail appears on user's profile.",
+          "testData": "photo_small.jpg, size=4MB, MIME=image/jpeg",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Upload PNG exactly at size limit",
+          "description": "User uploads a PNG image whose size is exactly 5 MB.",
+          "type": "boundary",
+          "priority": "high",
+          "preconditions": [
+            "User is logged in",
+            "User is on Profile Settings page"
+          ],
+          "steps": [
+            "Select file \"image_5mb.png\" (5 MB)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 200 OK with image URL, picture is stored, and thumbnail is displayed.",
+          "testData": "image_5mb.png, size=5MB, MIME=image/png",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reject JPG exceeding size limit",
+          "description": "User attempts to upload a JPG larger than 5 MB.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "User is logged in",
+            "User is on Profile Settings page"
+          ],
+          "steps": [
+            "Select file \"large_photo.jpg\" (5.2 MB)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 400 Bad Request with error \"File size exceeds 5 MB\", picture is not stored and existing picture remains unchanged.",
+          "testData": "large_photo.jpg, size=5.2MB, MIME=image/jpeg",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reject unsupported GIF file",
+          "description": "User tries to upload a GIF image.",
+          "type": "validation",
+          "priority": "high",
+          "preconditions": [
+            "User is logged in",
+            "User is on Profile Settings page"
+          ],
+          "steps": [
+            "Select file \"animation.gif\" (1 MB)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 400 Bad Request with error \"Unsupported file type\", no picture is stored.",
+          "testData": "animation.gif, size=1MB, MIME=image/gif",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reject file with mismatched MIME type",
+          "description": "File extension is .png but MIME type is not an image type.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "User is logged in",
+            "User is on Profile Settings page"
+          ],
+          "steps": [
+            "Select file \"photo.png\" (2 MB) with MIME type text/plain",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 400 Bad Request with error indicating invalid image file or unsupported type.",
+          "testData": "photo.png, size=2MB, MIME=text/plain",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Accept uppercase extension",
+          "description": "User uploads a JPG file with uppercase extension.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "User is logged in",
+            "User is on Profile Settings page"
+          ],
+          "steps": [
+            "Select file \"SELFIE.JPG\" (3 MB)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 200 OK with image URL and stores the picture.",
+          "testData": "SELFIE.JPG, size=3MB, MIME=image/jpeg",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reject zero‑byte image",
+          "description": "User attempts to upload an empty JPG file.",
+          "type": "edge_case",
+          "priority": "low",
+          "preconditions": [
+            "User is logged in",
+            "User is on Profile Settings page"
+          ],
+          "steps": [
+            "Select file \"empty.jpg\" (0 bytes)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 400 Bad Request with error \"Invalid image file\".",
+          "testData": "empty.jpg, size=0B, MIME=image/jpeg",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Reject corrupted JPG file",
+          "description": "User uploads a JPG file whose content is not a valid image.",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "User is logged in",
+            "User is on Profile Settings page"
+          ],
+          "steps": [
+            "Select file \"corrupt.jpg\" (1 MB, corrupted content)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 400 Bad Request with error \"Invalid image file\", no picture is stored.",
+          "testData": "corrupt.jpg, size=1MB, MIME=image/jpeg (corrupted)",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Prevent upload without authentication",
+          "description": "Unauthenticated visitor tries to use the upload feature.",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "User is not logged in",
+            "Visitor navigates to profile settings URL"
+          ],
+          "steps": [
+            "Select file \"photo.jpg\" (1 MB)",
+            "Click Upload button"
+          ],
+          "expectedResult": "System redirects to login page or returns 401 Unauthorized; upload is not performed.",
+          "testData": "photo.jpg, size=1MB, MIME=image/jpeg",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Prevent uploading to another user's profile",
+          "description": "Authenticated user manipulates URL to upload a picture to a different user's profile.",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "User A is logged in",
+            "User A accesses User B's profile settings via altered URL"
+          ],
+          "steps": [
+            "Select file \"photo.jpg\" (1 MB)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 403 Forbidden, upload is rejected, User B's picture remains unchanged.",
+          "testData": "photo.jpg, size=1MB, MIME=image/jpeg",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Thumbnail displayed to other users after successful upload",
+          "description": "Verify that a newly uploaded picture appears as a thumbnail on other users' profile views.",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "User is logged in",
+            "User has successfully uploaded a valid picture"
+          ],
+          "steps": [
+            "Open another user's view of the uploader's profile"
+          ],
+          "expectedResult": "A 150 px square thumbnail of the uploaded picture is shown next to the user's name.",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Handle server storage failure gracefully",
+          "description": "Simulate a backend storage error during upload.",
+          "type": "error_handling",
+          "priority": "medium",
+          "preconditions": [
+            "User is logged in",
+            "Profile Settings page is functional",
+            "Storage service is forced to fail"
+          ],
+          "steps": [
+            "Select file \"photo.jpg\" (2 MB)",
+            "Click Upload button"
+          ],
+          "expectedResult": "Server returns 500 Internal Server Error with message \"Unable to store image\", no picture is stored and existing picture stays unchanged.",
+          "testData": "photo.jpg, size=2MB, MIME=image/jpeg",
+          "basedOnAssumption": true
+        }
+      ]
+    },
+    {
+      "code": "B-04",
+      "analysis": {
+        "summary": "The requirement describes sending a 6‑digit one‑time SMS code during login but lacks details needed for test design.",
+        "issues": [
+          {
+            "category": "ambiguity",
+            "severity": "high",
+            "excerpt": "when I log in",
+            "description": "Unclear at which point in the login flow the SMS is sent (e.g., after username entry, after password verification, or after MFA selection)."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "6-digit one-time code",
+            "description": "No information about code generation rules, expiration time, reuse policy, or handling of leading zeros."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "receive a 6-digit one-time code by SMS",
+            "description": "No details on delivery guarantees, retry logic, rate limiting, or handling of SMS delivery failures."
+          },
+          {
+            "category": "missing_precondition",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement does not state that the user must have a verified phone number associated with the account."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "medium",
+            "excerpt": "so that my account is better protected",
+            "description": "Vague benefit; does not define security objectives, such as preventing credential stuffing or account takeover."
+          },
+          {
+            "category": "edge_case",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "No guidance on scenarios such as multiple login attempts, code request throttling, users without mobile service, or international phone numbers."
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement provides no testable acceptance criteria (e.g., format, delivery time, validity period)."
+          }
+        ],
+        "questions": [
+          "At which exact step of the login process should the SMS be sent?",
+          "What is the validity period of the one‑time code?",
+          "Should the code allow leading zeros?",
+          "What should happen if SMS delivery fails or times out?",
+          "Is there a limit on how many codes can be requested per time window?",
+          "Must the user have a verified phone number before login?",
+          "Are there any regional restrictions on phone numbers?",
+          "What security metrics define \"better protected\"?"
+        ],
+        "assumptions": [
+          "The user has a verified mobile phone number stored in their profile.",
+          "The login flow consists of username/password entry followed by optional MFA step.",
+          "The 6‑digit code is generated randomly and may include leading zeros.",
+          "The code expires after a short period (e.g., 5 minutes).",
+          "If SMS delivery fails, the login attempt is denied after a configurable number of retries."
+        ],
+        "improvedRequirement": "As a user with a verified phone number, I want to receive a 6-digit one-time code by SMS [TBD: at which step of the login flow] when I log in so that my account is better protected [TBD: define security goal]. The code must be randomly generated, may include leading zeros, and be valid for [TBD: duration] minutes. If SMS delivery fails, the system should retry up to [TBD: number] times before denying the login. The user may request a new code no more than [TBD: limit] times within [TBD: time window].",
+        "acceptanceCriteria": [
+          "Given a user with a verified phone number, when the user submits correct username and password, then the system sends a 6‑digit SMS code to the registered phone number (assumption).",
+          "Given the SMS code is sent, when the user receives it within [TBD: delivery time] seconds, then the code is valid for [TBD: validity period] minutes (assumption).",
+          "Given a user enters the received code within the validity period, when the code matches the generated value, then the login succeeds (assumption).",
+          "Given a user enters an incorrect code or the code expires, when the system validates the code, then the login is denied and an error message is shown (assumption).",
+          "Given SMS delivery fails, when the system retries up to [TBD: retry count] times, then after the final failure the login attempt is denied (assumption).",
+          "Given a user requests a new code, when the number of requests exceeds [TBD: request limit] within [TBD: time window], then the system blocks further code requests and informs the user (assumption)."
+        ]
+      },
+      "testCases": [
+        {
+          "title": "Successful login with SMS code",
+          "description": "User with a verified phone number logs in with correct credentials and receives a 6‑digit SMS code",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "User account exists",
+            "Phone number is verified and stored"
+          ],
+          "steps": [
+            "Enter correct username",
+            "Enter correct password",
+            "Submit login"
+          ],
+          "expectedResult": "System sends a 6‑digit SMS to the registered phone number and prompts for the code",
+          "testData": "username=user1,password=Pass123",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Login attempt without verified phone",
+          "description": "User without a verified phone number tries to log in",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "User account exists",
+            "No verified phone number attached"
+          ],
+          "steps": [
+            "Enter correct username",
+            "Enter correct password",
+            "Submit login"
+          ],
+          "expectedResult": "System does not send an SMS and shows an error indicating missing phone verification",
+          "testData": "username=user2,password=Pass123",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "SMS code format validation",
+          "description": "System generates a code that must be exactly six digits, allowing leading zeros",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "User with verified phone initiates login"
+          ],
+          "steps": [
+            "Trigger SMS code generation"
+          ],
+          "expectedResult": "Generated code matches regex ^\\d{6}$ (e.g., 004321)",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Code expiration after defined period",
+          "description": "Code becomes invalid after its validity window expires",
+          "type": "boundary",
+          "priority": "high",
+          "preconditions": [
+            "SMS code sent to user"
+          ],
+          "steps": [
+            "Wait for 5 minutes (assumed expiration)",
+            "Enter the previously received code"
+          ],
+          "expectedResult": "System rejects the code as expired and denies login",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Rate limiting of SMS requests",
+          "description": "User exceeds allowed number of code requests within a short time frame",
+          "type": "edge_case",
+          "priority": "high",
+          "preconditions": [
+            "User with verified phone logged out"
+          ],
+          "steps": [
+            "Request SMS code 1st time",
+            "Request SMS code 2nd time",
+            "Request SMS code 3rd time (assumed limit)"
+          ],
+          "expectedResult": "System blocks the 3rd request and shows a throttling message",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Code reuse protection",
+          "description": "A previously used code cannot be used again after successful login",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "User logged in successfully with a code"
+          ],
+          "steps": [
+            "Attempt to log in again using the same code"
+          ],
+          "expectedResult": "System rejects the reused code and denies login",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "SMS delivery failure handling",
+          "description": "System retries SMS send and denies login after final failure",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "User with verified phone initiates login",
+            "SMS gateway simulated to fail"
+          ],
+          "steps": [
+            "Submit login credentials",
+            "Observe SMS send attempt 1",
+            "Observe SMS send attempt 2",
+            "Observe SMS send attempt 3 (final)"
+          ],
+          "expectedResult": "After three failed attempts the system denies login and shows a delivery error",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Requesting new code while previous is still valid",
+          "description": "User asks for a new code before the first one expires",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "SMS code already sent and still valid"
+          ],
+          "steps": [
+            "Request a new SMS code"
+          ],
+          "expectedResult": "System either invalidates the previous code and sends a new one or denies the request per policy (assumed to send new)",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Non‑numeric code entry rejected",
+          "description": "User enters letters or symbols instead of digits",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "SMS code sent"
+          ],
+          "steps": [
+            "Enter code \"AB12CD\""
+          ],
+          "expectedResult": "System shows an input validation error indicating the code must be numeric",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Accepting code with leading zeros",
+          "description": "Code containing leading zeros is accepted as valid",
+          "type": "boundary",
+          "priority": "medium",
+          "preconditions": [
+            "SMS code \"004321\" sent"
+          ],
+          "steps": [
+            "Enter code \"004321\" within validity period"
+          ],
+          "expectedResult": "System validates the code and completes login",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "International phone number handling",
+          "description": "SMS is sent to a user with an international format number",
+          "type": "edge_case",
+          "priority": "medium",
+          "preconditions": [
+            "User profile stores phone number \"+44 7700 900123\""
+          ],
+          "steps": [
+            "Submit login credentials"
+          ],
+          "expectedResult": "System sends the 6‑digit code to the international number correctly",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Brute‑force protection on code entry",
+          "description": "Multiple incorrect code attempts trigger lockout",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "SMS code sent"
+          ],
+          "steps": [
+            "Enter wrong code \"123456\"",
+            "Enter wrong code \"654321\"",
+            "Enter wrong code \"111111\"",
+            "Enter wrong code \"222222\"",
+            "Enter wrong code \"333333\""
+          ],
+          "expectedResult": "After fifth failed attempt the system locks further code entry and shows a lockout message",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "SMS delivery within expected time",
+          "description": "Code arrives promptly after login request",
+          "type": "positive",
+          "priority": "medium",
+          "preconditions": [
+            "User with verified phone initiates login"
+          ],
+          "steps": [
+            "Submit login credentials",
+            "Wait for SMS arrival"
+          ],
+          "expectedResult": "SMS containing the 6‑digit code is received within 30 seconds (assumed delivery window)",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Login denied with expired code",
+          "description": "User enters a code after its expiration period",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "SMS code sent and expired"
+          ],
+          "steps": [
+            "Enter the expired code"
+          ],
+          "expectedResult": "System rejects the code, denies login, and displays an expiration error",
+          "testData": "",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Audit log entry for SMS failure",
+          "description": "System records a log entry when SMS sending fails",
+          "type": "error_handling",
+          "priority": "low",
+          "preconditions": [
+            "SMS gateway simulated to fail"
+          ],
+          "steps": [
+            "Attempt login triggering SMS send"
+          ],
+          "expectedResult": "An audit log entry is created with details of the SMS failure event",
+          "testData": "",
+          "basedOnAssumption": true
+        }
+      ]
+    },
+    {
+      "code": "B-05",
+      "analysis": {
+        "summary": "The requirement states a shopper wants to change the quantity of a product in the cart, but provides no details on how, constraints, or expected behavior.",
+        "issues": [
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "change the quantity of a product in my cart",
+            "description": "No information on how the quantity is changed (UI control, input method) or what values are allowed."
+          },
+          {
+            "category": "missing_precondition",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement does not state that the product must already exist in the cart before the quantity can be changed."
+          },
+          {
+            "category": "ambiguity",
+            "severity": "medium",
+            "excerpt": "change the quantity of a product",
+            "description": "Unclear whether the user can set an arbitrary number, only increment/decrement, or both."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No rule for handling zero, negative, or non‑integer quantities (e.g., removal of item, validation error)."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No rule for what happens when the requested quantity exceeds available inventory."
+          },
+          {
+            "category": "edge_case",
+            "severity": "high",
+            "excerpt": "",
+            "description": "Potential edge cases such as quantity = 0, quantity > stock, extremely large numbers, or concurrent stock changes are not addressed."
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement does not include any acceptance criteria to verify correct implementation."
+          }
+        ],
+        "questions": [
+          "What UI element(s) are used to change the quantity (e.g., +/- buttons, free‑text input, dropdown)?",
+          "What is the minimum and maximum allowed quantity?",
+          "Is a quantity of 0 allowed to remove the item from the cart, or is removal a separate action?",
+          "How should the system respond if the requested quantity exceeds available stock?",
+          "Are only whole numbers allowed, or can fractional quantities be entered?",
+          "When should the cart total be recalculated – instantly on change or after a separate ‘Update’ action?",
+          "Should changes be persisted immediately or only after a confirmation step?",
+          "Are there any promotional or discount rules that depend on quantity that need to be re‑evaluated?"
+        ],
+        "assumptions": [
+          "The quantity is an integer greater than or equal to 1 unless a zero quantity is interpreted as item removal (assumption).",
+          "Stock availability is checked at the moment the quantity is changed.",
+          "The product is already present in the cart before the quantity change is attempted.",
+          "The UI provides a direct input field or +/- controls to set the desired quantity.",
+          "Cart totals and any applicable discounts are recalculated immediately after a successful quantity change."
+        ],
+        "improvedRequirement": "As a shopper, I want to change the quantity of a product that is already in my cart so that I can buy the amount I need. The system shall allow me to set the quantity using [TBD: UI control type]. The quantity must be an integer [TBD: minimum value] and may not exceed the available stock [TBD: handling of excess]. Setting the quantity to 0 shall [TBD: remove the item or show validation error]. After a successful change, the cart total and any applicable discounts shall be recalculated immediately [TBD: or after explicit update].",
+        "acceptanceCriteria": [
+          "Given a shopper has product X in the cart with quantity 2, When the shopper changes the quantity to 5 using the provided UI control, Then the cart shows quantity 5, the line total updates accordingly, and the overall cart total is recalculated (assumption).",
+          "Given a shopper attempts to set the quantity to 0, When the system receives the input, Then the item is removed from the cart (or an error is shown) as defined by the business rule (assumption).",
+          "Given a shopper sets the quantity to a value greater than available stock, When the system validates the input, Then an error message is displayed indicating insufficient stock and the quantity remains unchanged (assumption).",
+          "Given a shopper enters a non‑integer value, When the system validates the input, Then an error message is displayed and the quantity is not changed (assumption).",
+          "Given a shopper changes the quantity, When the change is accepted, Then any quantity‑based promotions are re‑evaluated and the cart reflects the correct discounts (assumption)."
+        ]
+      },
+      "testCases": [
+        {
+          "title": "Increase quantity within stock",
+          "description": "Shopper changes quantity from 2 to 5 using UI control",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Product X is in the cart with quantity 2",
+            "Available stock for X is at least 5"
+          ],
+          "steps": [
+            "Enter 5 in the quantity field or click '+' three times",
+            "Submit the change"
+          ],
+          "expectedResult": "Cart shows quantity 5, line total updates, and overall cart total is recalculated",
+          "testData": "{\"productId\":\"X\",\"initialQty\":2,\"newQty\":5}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Increment quantity using '+' button",
+          "description": "Shopper increments quantity by one via UI control",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Product Y is in the cart with quantity 1",
+            "Stock for Y >= 2"
+          ],
+          "steps": [
+            "Click the '+' button next to the quantity",
+            "Confirm the update"
+          ],
+          "expectedResult": "Quantity becomes 2, line total and cart total are updated",
+          "testData": "{\"productId\":\"Y\",\"initialQty\":1,\"increment\":1}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Decrement quantity using '-' button",
+          "description": "Shopper decreases quantity by one via UI control",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Product Z is in the cart with quantity 3"
+          ],
+          "steps": [
+            "Click the '-' button next to the quantity",
+            "Confirm the update"
+          ],
+          "expectedResult": "Quantity becomes 2, line total and cart total are updated",
+          "testData": "{\"productId\":\"Z\",\"initialQty\":3,\"decrement\":1}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Set minimum allowed quantity",
+          "description": "Shopper sets quantity to the minimum valid value (1)",
+          "type": "boundary",
+          "priority": "high",
+          "preconditions": [
+            "Product A is in the cart with quantity 4"
+          ],
+          "steps": [
+            "Enter 1 in the quantity field",
+            "Submit the change"
+          ],
+          "expectedResult": "Quantity updates to 1 and totals are recalculated",
+          "testData": "{\"productId\":\"A\",\"newQty\":1}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Set quantity to maximum available stock",
+          "description": "Shopper sets quantity equal to current stock level",
+          "type": "boundary",
+          "priority": "high",
+          "preconditions": [
+            "Product B is in the cart",
+            "Available stock for B is 10"
+          ],
+          "steps": [
+            "Enter 10 in the quantity field",
+            "Submit the change"
+          ],
+          "expectedResult": "Quantity updates to 10, totals recalculate, no error shown",
+          "testData": "{\"productId\":\"B\",\"stock\":10,\"newQty\":10}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Set quantity to zero (item removal)",
+          "description": "Shopper attempts to set quantity to 0",
+          "type": "edge_case",
+          "priority": "high",
+          "preconditions": [
+            "Product C is in the cart with quantity 2"
+          ],
+          "steps": [
+            "Enter 0 in the quantity field",
+            "Submit the change"
+          ],
+          "expectedResult": "Item C is removed from the cart (or appropriate removal confirmation is shown)",
+          "testData": "{\"productId\":\"C\",\"newQty\":0}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Negative quantity input",
+          "description": "Shopper enters a negative number as quantity",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "Product D is in the cart"
+          ],
+          "steps": [
+            "Enter -3 in the quantity field",
+            "Submit the change"
+          ],
+          "expectedResult": "Validation error displayed, quantity remains unchanged",
+          "testData": "{\"productId\":\"D\",\"newQty\":-3}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Non‑integer quantity input",
+          "description": "Shopper enters a non‑integer value",
+          "type": "validation",
+          "priority": "high",
+          "preconditions": [
+            "Product E is in the cart"
+          ],
+          "steps": [
+            "Enter 2.5 in the quantity field",
+            "Submit the change"
+          ],
+          "expectedResult": "Error message about invalid quantity format, quantity unchanged",
+          "testData": "{\"productId\":\"E\",\"newQty\":\"2.5\"}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Quantity exceeds available stock",
+          "description": "Shopper requests more units than are in inventory",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "Product F is in the cart",
+            "Available stock for F is 5"
+          ],
+          "steps": [
+            "Enter 7 in the quantity field",
+            "Submit the change"
+          ],
+          "expectedResult": "Error message indicating insufficient stock, quantity remains at previous value",
+          "testData": "{\"productId\":\"F\",\"stock\":5,\"newQty\":7}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Concurrent stock reduction after quantity change",
+          "description": "Stock drops below requested quantity between input and validation",
+          "type": "error_handling",
+          "priority": "medium",
+          "preconditions": [
+            "Product G is in the cart with quantity 3",
+            "Initial stock for G is 5"
+          ],
+          "steps": [
+            "Enter 5 in the quantity field",
+            "Before submitting, another purchase reduces stock to 2",
+            "Submit the change"
+          ],
+          "expectedResult": "System detects insufficient stock, shows error, quantity stays at 3",
+          "testData": "{\"productId\":\"G\",\"initialStock\":5,\"newQty\":5,\"finalStock\":2}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Unauthorized quantity change via API",
+          "description": "Attempt to modify another user's cart without authentication",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "User A has product H in cart with quantity 2"
+          ],
+          "steps": [
+            "Send API request to change quantity of H to 4 without valid auth token"
+          ],
+          "expectedResult": "Response with 401 Unauthorized or 403 Forbidden, cart unchanged",
+          "testData": "{\"productId\":\"H\",\"targetUser\":\"A\",\"newQty\":4}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Client‑side numeric validation",
+          "description": "Quantity field rejects alphabetic characters",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "Product I is in the cart"
+          ],
+          "steps": [
+            "Enter 'abc' into the quantity field"
+          ],
+          "expectedResult": "Input is blocked or cleared, inline validation message shown, no server request sent",
+          "testData": "{\"productId\":\"I\",\"invalidInput\":\"abc\"}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Recalculation of discounts after quantity change",
+          "description": "Quantity change triggers promotion re‑evaluation",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "Product J qualifies for 'buy 3 get 1 free' promotion, currently quantity 3"
+          ],
+          "steps": [
+            "Increase quantity to 4",
+            "Submit the change"
+          ],
+          "expectedResult": "Promotion applied, line total reflects free item, cart total updated accordingly",
+          "testData": "{\"productId\":\"J\",\"initialQty\":3,\"newQty\":4,\"promotion\":\"buy3get1\"}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Inventory reservation update after quantity change",
+          "description": "System reserves correct stock after quantity adjustment",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "Product K is in the cart with quantity 2",
+            "Available stock is 10"
+          ],
+          "steps": [
+            "Change quantity to 5",
+            "Submit the change"
+          ],
+          "expectedResult": "Reserved stock for K becomes 5, available stock reduces to 5, cart reflects new quantity",
+          "testData": "{\"productId\":\"K\",\"initialQty\":2,\"newQty\":5,\"initialStock\":10}",
+          "basedOnAssumption": true
+        },
+        {
+          "title": "Extremely large quantity input",
+          "description": "Shopper enters a very large number within integer limits",
+          "type": "edge_case",
+          "priority": "low",
+          "preconditions": [
+            "Product L is in the cart",
+            "Available stock for L is 1000"
+          ],
+          "steps": [
+            "Enter 1000000 in the quantity field",
+            "Submit the change"
+          ],
+          "expectedResult": "Error indicating quantity exceeds available stock, quantity unchanged",
+          "testData": "{\"productId\":\"L\",\"stock\":1000,\"newQty\":1000000}",
+          "basedOnAssumption": true
+        }
+      ]
+    }
+  ]
+}

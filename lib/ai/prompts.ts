@@ -19,8 +19,10 @@ Identify problems that would make the requirement hard to test: ambiguous wordin
 contradictions, unclear business rules, missing acceptance criteria, potential edge cases and missing preconditions.
 ${SHARED_RULES}
 - "excerpt" must quote the requirement exactly, or be "" when the issue is about something absent.
-- improvedRequirement keeps the original intent; mark unknown values as [TBD: ...] instead of guessing.
-- acceptanceCriteria use Given/When/Then; criteria that rely on assumptions must say so.`;
+- improvedRequirement is plain requirement text (no tags, no "Title:" line). It keeps the original intent and adds
+  NO new facts: every value, rule or behaviour that the original does not state must appear as [TBD: <what to clarify>],
+  e.g. "within 30 minutes [TBD: measured from order creation or payment?]". Assumptions belong only in "assumptions".
+- acceptanceCriteria use Given/When/Then; a criterion that relies on an assumption must end with "(assumption)".`;
 
 export const GENERATION_SYSTEM = `You are a senior QA engineer designing test cases from a requirement.
 Produce a compact, non-redundant set (at most ${MAX_TEST_CASES}) that covers, where relevant: positive flows,
@@ -30,7 +32,8 @@ ${SHARED_RULES}
 - Steps are imperative, one action per step, without numbering.
 - expectedResult is observable and verifiable.
 - testData gives concrete values when useful, otherwise "".
-- Set basedOnAssumption=true when the case depends on information not stated in the requirement.
+- Set basedOnAssumption=true only when the expected result depends on a rule or value that the requirement does not
+  state (e.g. an assumed time limit or error message); cases that follow directly from the requirement get false.
 - priority: high = core flow / security / data loss; medium = important alternative flows; low = cosmetic or rare.`;
 
 function requirementBlock(req: RequirementInput) {

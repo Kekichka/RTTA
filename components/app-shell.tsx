@@ -4,6 +4,8 @@ import { ChevronDown, FolderKanban, FolderPlus, ListChecks, Network, Pencil, Plu
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { api } from "@/lib/api-client";
+import type { ProviderStatus } from "@/lib/domain";
 import { Logo } from "./brand";
 import { useProjects } from "./project-context";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Modal, Spinner, TextArea, TextInput, cx, useConfirm, useToast } from "./ui";
@@ -16,21 +18,104 @@ const NAV = [
 
 export function ProviderIndicator() {
   const { providerStatus } = useProjects();
+  const [open, setOpen] = useState(false);
   if (!providerStatus) return null;
-  if (providerStatus.isDemo)
-    return (
-      <span title={providerStatus.note ?? "No AI provider configured"}>
-        <Badge tone="amber">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> Demo mode · not AI
-        </Badge>
-      </span>
-    );
   return (
-    <span title={`Provider: ${providerStatus.provider}`}>
-      <Badge tone="emerald">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" /> {providerStatus.model}
-      </Badge>
-    </span>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-500/60"
+        aria-haspopup="dialog"
+        title="Show AI provider status"
+        data-testid="provider-indicator"
+      >
+        {providerStatus.isDemo ? (
+          <Badge tone="amber" className="cursor-pointer hover:bg-amber-500/20">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> Demo mode · not AI
+          </Badge>
+        ) : (
+          <Badge tone="emerald" className="cursor-pointer hover:bg-emerald-500/20">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" /> {providerStatus.model}
+          </Badge>
+        )}
+      </button>
+      {open && <ProviderStatusDialog initial={providerStatus} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+const PROVIDER_NAMES: Record<ProviderStatus["provider"], string> = {
+  anthropic: "Anthropic Claude API",
+  "openai-compatible": "OpenAI-compatible API",
+  demo: "Built-in demo rules (no AI)",
+};
+
+function ProviderStatusDialog({ initial, onClose }: { initial: ProviderStatus; onClose: () => void }) {
+  const [status, setStatus] = useState(initial);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const refresh = async () => {
+    setLoading(true);
+    try {
+      const s = await api.status();
+      setStatus(s);
+      setCheckedAt(new Date());
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-open; state is set after the request resolves
+    refresh();
+  }, []);
+
+  const rows: [string, ReactNode][] = [
+    ["Mode", status.isDemo ? <Badge tone="amber">Demo · not AI</Badge> : <Badge tone="emerald">Live AI</Badge>],
+    ["Provider", PROVIDER_NAMES[status.provider]],
+    ["Model", <span key="m" className="font-mono">{status.model}</span>],
+  ];
+  if (status.endpoint) rows.push(["Endpoint host", <span key="e" className="font-mono">{status.endpoint}</span>]);
+  if (status.keyConfigured !== undefined) rows.push(["API key", status.keyConfigured ? "Configured on the server" : "Not set"]);
+  if (status.timeoutMs) rows.push(["Timeout", `${Math.round(status.timeoutMs / 1000)} s`]);
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="AI provider status"
+      footer={
+        <>
+          <Button variant="ghost" loading={loading} onClick={refresh}>Refresh</Button>
+          <Button variant="primary" onClick={onClose}>Done</Button>
+        </>
+      }
+    >
+      <div className="space-y-4 text-sm" data-testid="provider-status">
+        <dl className="divide-y divide-white/[0.06] rounded-xl border border-white/10">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+              <dt className="text-zinc-400">{k}</dt>
+              <dd className="text-right text-zinc-100">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {status.note && <p className="rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-3 py-2 text-xs text-amber-200">{status.note}</p>}
+        {error && <ErrorNotice message={error} />}
+        <p className="text-xs leading-relaxed text-zinc-500">
+          {status.isDemo
+            ? "Results are produced by fixed keyword rules and are labelled “Demo · not AI”. To use a language model, set AI_PROVIDER and the matching API key in the server’s .env file and restart the server."
+            : "Analysis and generation run on the server with the provider above. API keys are read from server environment variables and are never sent to the browser."}
+        </p>
+        <p className="text-[11px] text-zinc-600">{checkedAt ? `Checked ${checkedAt.toLocaleTimeString()}` : "Checking…"}</p>
+      </div>
+    </Modal>
   );
 }
 

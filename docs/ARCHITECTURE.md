@@ -38,9 +38,9 @@ flowchart LR
 |---|---|
 | `app/page.tsx` | Landing page (original design, mock content replaced by honest copy) |
 | `app/(app)/layout.tsx` | App shell: header, navigation, project switcher, toasts, confirmation dialog |
-| `app/(app)/workspace/page.tsx` | Requirements list/editor, analysis and generation actions, workflow stepper |
+| `app/(app)/workspace/page.tsx` | Requirements list/editor, analysis and generation actions, clickable workflow stepper, stale-data banner, tabs (Analysis · Improved spec · Test cases) |
 | `app/(app)/tests/page.tsx` | Review screen: filters, expand/edit/approve/reject/delete, manual cases, export |
-| `app/(app)/traceability/page.tsx` | RTM, coverage metrics, gaps |
+| `app/(app)/traceability/page.tsx` | RTM, coverage metrics, gaps; status-coloured test-case links to `/tests?requirementId=…&tc=…` |
 | `app/api/**/route.ts` | Thin JSON endpoints (parse → call repository/service → respond) |
 | `lib/domain.ts` | Enumerations, entity types, zod schemas for API input and AI output |
 | `lib/db.ts` | `node:sqlite` connection, schema migrations, transactions |
@@ -48,7 +48,8 @@ flowchart LR
 | `lib/services.ts` | `analyzeRequirement`, `generateTestCases` (retry on malformed output, stale-analysis check) |
 | `lib/ai/` | `prompts.ts`, `validate.ts`, `errors.ts`, `index.ts` (provider selection), `providers/{anthropic,openai-compatible,demo}.ts` |
 | `lib/coverage.ts`, `lib/export.ts` | Pure functions: coverage report; CSV/JSON serialisation |
-| `components/` | UI primitives (`ui.tsx`), branding/badges, app shell, project context, feature components |
+| `lib/staleness.ts` | Pure functions: requirement fingerprint, stale-analysis and outdated-test-case detection (server + UI) |
+| `components/` | UI primitives (`ui.tsx`; modals render in a portal on `<body>`), branding/badges, app shell with provider-status dialog, project context, feature components (`workspace/tbd-text.tsx` renders `[TBD: …]` markers as badges) |
 
 ## 3. Data model
 
@@ -109,16 +110,20 @@ erDiagram
 - IDs are UUIDs; human-readable codes come from per-project counters, so codes are never reused after deletion.
 - Each test case traces to exactly one requirement of the same project (checked in `repo.updateTestCase` /
   `createManualTestCase`). The RTM is therefore a one-to-many relation.
-- Analyses are append-only; the latest is shown. `requirement_snapshot` detects analyses made for an older text.
+- Analyses are append-only; the latest is shown. `requirement_snapshot` stores the fingerprint (title + description)
+  the analysis was made for; `lib/staleness.ts` compares it with the current requirement. Analyses stored by the
+  first version kept only the description and are treated as current while the requirement is unchanged.
+- `requirements.updated_at` changes only when the title or description actually changes; generated test cases
+  created before it are reported as outdated.
 
 ## 4. API
 
 | Method & path | Purpose |
 |---|---|
-| `GET /api/status` | Active provider, model, demo flag, configuration note |
+| `GET /api/status` | Active provider, model, demo flag, configuration note, endpoint host, `keyConfigured` (boolean), timeout — never the key |
 | `GET, POST /api/projects` | List / create projects |
 | `GET, PATCH, DELETE /api/projects/:id` | Read / rename / delete (cascade) |
-| `GET, POST /api/projects/:id/requirements` | List (with counts) / create |
+| `GET, POST /api/projects/:id/requirements` | List (with counts, `analysisStale`, `outdatedTestCount`) / create |
 | `GET, PATCH, DELETE /api/requirements/:id` | Read with latest analysis / edit / delete |
 | `POST /api/requirements/:id/analyze` | Run and store analysis |
 | `POST /api/requirements/:id/generate` | Generate and store draft test cases |
@@ -165,20 +170,29 @@ sequenceDiagram
   `output_config.format = betaZodOutputFormat(schema)` (schema-constrained output), `effort: "medium"`,
   server-side refusal fallback for models that support it; `stop_reason` `refusal`/`max_tokens` handled; SDK error
   classes mapped to `AIError` codes.
-- **OpenAI-compatible adapter**: `fetch` to `/chat/completions` with `response_format: json_object`, JSON shape in
-  the system prompt, `AbortSignal.timeout`, HTTP status mapping. Works with OpenAI, Gemini, Groq, OpenRouter, Ollama.
+- **OpenAI-compatible adapter**: `fetch` to `/chat/completions` with `response_format: json_object`,
+  `max_completion_tokens` (`AI_MAX_TOKENS`, default 16384 — reasoning models spend part of it on hidden reasoning),
+  JSON shape in the system prompt, `AbortSignal.timeout`, HTTP status mapping. One automatic retry after 2 s for
+  transient HTTP 500/502/503/529, and one retry after the provider's `Retry-After` for HTTP 429 when the wait is
+  ≤ 30 s. Works with OpenAI, Gemini, Groq, OpenRouter, Ollama (live-verified with Groq `openai/gpt-oss-120b`).
 - **Demo provider**: deterministic keyword heuristics and templates; `isDemo = true`, stored as `source = demo`.
 - **Prompt design** (`lib/ai/prompts.ts`): role + task + explicit rules: treat requirement text as data
-  (prompt-injection guard), never invent business rules, list assumptions/questions separately, mark unknowns as
-  `[TBD: …]`, answer in the requirement's language, ≤ 15 distinct cases, mark `basedOnAssumption`.
+  (prompt-injection guard), never invent business rules, list assumptions/questions separately, the improved
+  wording adds no new facts and marks every unstated value or rule as `[TBD: …]`, criteria based on assumptions end
+  with “(assumption)”, answer in the requirement's language, ≤ 15 distinct cases, `basedOnAssumption` only when the
+  expected result depends on an unstated rule. (The last three rules were tightened after the first live run.)
 - **Validation** (`lib/ai/validate.ts`): zod schemas from `lib/domain.ts`; JSON extraction tolerant to code fences;
-  empty entries removed, duplicate titles and cases without steps/expected result dropped; list lengths capped.
+  empty entries removed, duplicate titles and cases without steps/expected result dropped; list lengths capped;
+  echoed prompt scaffolding (`<requirement …>` tags, `Title:` line) stripped from the improved wording.
 
 ## 6. Review rules and coverage
 
 - Generated cases are inserted with `status = draft`. Only explicit user actions set `approved`/`rejected`.
 - Regeneration deletes only `draft` cases with `source ∈ {ai, demo}` of that requirement, in one transaction.
 - Editing content sets `edited = 1` (visible as “Edited” and exported as `editedByUser`).
+- Stale data: when the requirement changes after analysis/generation the Workspace shows “Requirement modified since
+  last analysis — Re-analyse recommended”, marks outdated generated cases and flags the requirement in the list; the
+  service layer does not pass a stale analysis to generation.
 - Coverage (`lib/coverage.ts`): *covered* ⇔ ≥ 1 approved case; *pending* ⇔ no approved, ≥ 1 draft;
   *uncovered* otherwise. `coveragePercent = round(covered / requirements × 100)`, 0 for an empty project.
 

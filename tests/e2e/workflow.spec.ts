@@ -111,6 +111,79 @@ test("requirement → analysis → generation → review → traceability → ex
   await expect(page.getByTestId("project-switcher")).toContainText(projectName);
 });
 
+test("tabs, TBD markers, stale detection and cross-page navigation", async ({ page }) => {
+  await page.goto("/workspace");
+  await createProject(page, `Nav ${Date.now()}`);
+  await page.getByRole("button", { name: "Use example" }).click();
+  await page.getByRole("button", { name: "Save requirement" }).click();
+  await page.getByRole("button", { name: "Analyse requirement" }).click();
+  await expect(page.getByTestId("analysis-panel")).toBeVisible();
+
+  // Tabs with counts; the improved spec shows [TBD] markers as badges.
+  const tabs = page.getByRole("tablist", { name: "Requirement details" });
+  await expect(tabs.getByRole("tab", { name: /Analysis/ })).toHaveAttribute("aria-selected", "true");
+  await tabs.getByRole("tab", { name: /Improved spec/ }).click();
+  await expect(page.getByTestId("improved-wording").getByTestId("tbd-marker").first()).toBeVisible();
+  await expect(page.getByTestId("analysis-panel")).toHaveCount(0);
+
+  // "Apply to requirement" opens the editor pre-filled with the suggestion; cancelling changes nothing.
+  await page.getByRole("button", { name: "Apply to requirement…" }).click();
+  await expect(page.getByLabel("Requirement / user story")).toHaveValue(/\[TBD/);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("stale-banner")).toHaveCount(0);
+
+  // Generation switches to the test-cases tab; demo output includes edge-case and boundary tests.
+  await page.getByRole("button", { name: "Generate test cases" }).click();
+  await expect(tabs.getByRole("tab", { name: /Test cases/ })).toHaveAttribute("aria-selected", "true");
+  const list = page.getByTestId("requirement-tests");
+  await expect(list.getByText("Open an expired reset link")).toBeVisible();
+  await expect(list.getByText("Edge case").first()).toBeVisible();
+  await expect(list.getByText("Boundary").first()).toBeVisible();
+
+  // Editing only the title marks the analysis and the generated cases as outdated.
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Title").fill("Password reset via email link");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  const banner = page.getByTestId("stale-banner");
+  await expect(banner).toContainText("Requirement modified since last analysis — Re-analyse recommended");
+  await expect(banner).toContainText("generated test case(s) were created before the last change");
+  await expect(page.getByText("Analysis outdated")).toBeVisible();
+  await expect(list.getByText("Outdated").first()).toBeVisible();
+
+  // Re-analysing clears the analysis warning; the test-case warning stays until they are regenerated.
+  await banner.getByRole("button", { name: "Re-analyse" }).click();
+  await expect(banner).not.toContainText("Re-analyse recommended");
+  await expect(banner).toContainText("generated test case(s) were created before the last change");
+  await page.getByRole("button", { name: "Regenerate test cases" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Regenerate" }).click();
+  await expect(page.getByTestId("stale-banner")).toHaveCount(0);
+
+  // Stepper "Review" jumps to the Test Suite filtered to this requirement.
+  await page.getByRole("navigation", { name: "Workflow" }).getByRole("link", { name: /Review/ }).click();
+  await expect(page).toHaveURL(/\/tests\?requirementId=/);
+  await page.getByTestId("test-case").first().getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(page.getByTestId("test-case").first()).toContainText("Approved");
+
+  // Traceability TC pills are status-coloured links that open and highlight the case.
+  await page.getByRole("link", { name: "Traceability" }).click();
+  const pills = page.getByTestId("rtm-tc");
+  await expect(pills.first()).toHaveAttribute("data-status", "approved");
+  await expect(pills.nth(1)).toHaveAttribute("data-status", "draft");
+  await pills.nth(1).click();
+  await expect(page).toHaveURL(/tc=/);
+  const focused = page.locator('[data-testid="test-case"][data-focused="true"]');
+  await expect(focused).toBeVisible();
+  await expect(focused.getByText("Expected result")).toBeVisible();
+
+  // Provider badge opens a status dialog (no secrets).
+  await page.getByTestId("provider-indicator").filter({ visible: true }).click();
+  const dialog = page.getByRole("dialog", { name: "AI provider status" });
+  await expect(dialog.getByTestId("provider-status")).toContainText("Demo · not AI");
+  await expect(dialog).toContainText("rule-based-demo");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test("mobile layout renders the workspace without horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/workspace");

@@ -3,6 +3,7 @@ import { AIError } from "./ai/errors";
 import type { AIProvider } from "./ai/types";
 import type { Analysis, TestCase } from "./domain";
 import * as repo from "./repo";
+import { isAnalysisStale, requirementFingerprint } from "./staleness";
 
 /** Retries once when the model output fails validation (malformed JSON / schema mismatch). */
 async function withValidationRetry<T>(fn: () => Promise<T>): Promise<T> {
@@ -30,7 +31,7 @@ export async function analyzeRequirement(requirementId: string, provider: AIProv
     provider: provider.name,
     model: provider.model,
     isDemo: provider.isDemo,
-    requirementSnapshot: req.description,
+    requirementSnapshot: requirementFingerprint(req),
     result,
   });
 }
@@ -41,8 +42,8 @@ export async function generateTestCases(
 ): Promise<{ created: TestCase[]; replaced: number; usedAnalysis: boolean }> {
   const req = repo.requireRequirement(requirementId);
   const latest = repo.getLatestAnalysis(requirementId);
-  // An analysis made for an older version of the text is not passed to the model.
-  const analysis = latest && latest.requirementSnapshot === req.description ? latest.result : null;
+  // An analysis made for an older version of the title/text is not passed to the model.
+  const analysis = latest && !isAnalysisStale(latest, req) ? latest.result : null;
   const cases = await withValidationRetry(() => provider.generate(req, analysis)).catch(logAndRethrow);
   const stored = repo.replaceGeneratedTestCases(requirementId, cases, {
     source: provider.isDemo ? "demo" : "ai",

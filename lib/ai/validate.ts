@@ -36,7 +36,19 @@ function formatIssues(err: z.ZodError) {
 
 const clean = (items: string[]) => items.map((s) => s.trim()).filter(Boolean);
 
-export function validateAnalysis(data: unknown): AnalysisResult {
+/**
+ * Removes prompt scaffolding a model may echo back: the <requirement …> delimiter tags, the
+ * "Title: …" line that the user prompt places inside them, or a first line that just repeats the title.
+ */
+export function stripPromptEcho(text: string, title?: string): string {
+  let t = text.replace(/<\/?requirement\b[^>]*>/gi, "").trim();
+  if (/^title\s*:/i.test(t) && t.includes("\n")) t = t.slice(t.indexOf("\n") + 1).trim();
+  const first = t.split("\n", 1)[0].trim().replace(/[.:]$/, "");
+  if (title && t.includes("\n") && first.toLowerCase() === title.trim().toLowerCase()) t = t.slice(t.indexOf("\n") + 1);
+  return t.trim();
+}
+
+export function validateAnalysis(data: unknown, title?: string): AnalysisResult {
   const parsed = AnalysisResultSchema.safeParse(data);
   if (!parsed.success) throw new AIError("invalid_response", `Analysis schema mismatch: ${formatIssues(parsed.error)}`);
   const r = parsed.data;
@@ -46,7 +58,7 @@ export function validateAnalysis(data: unknown): AnalysisResult {
     issues: r.issues.filter((i) => i.description.trim()).slice(0, 30),
     questions: clean(r.questions).slice(0, 20),
     assumptions: clean(r.assumptions).slice(0, 20),
-    improvedRequirement: r.improvedRequirement.trim(),
+    improvedRequirement: stripPromptEcho(r.improvedRequirement, title),
     acceptanceCriteria: clean(r.acceptanceCriteria).slice(0, 20),
   };
 }

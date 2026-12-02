@@ -21,10 +21,11 @@ export default function TraceabilityPage() {
 const COVERAGE_LABEL: Record<CoverageStatus, string> = { covered: "Covered", pending: "Pending review", uncovered: "Not covered" };
 const COVERAGE_TONE = { covered: "emerald", pending: "amber", uncovered: "rose" } as const;
 const CHIP = {
-  approved: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-  draft: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-  rejected: "border-white/10 bg-white/[0.03] text-zinc-500 line-through",
+  approved: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20",
+  draft: "border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20",
+  rejected: "border-rose-500/35 bg-rose-500/[0.08] text-rose-300/80 line-through hover:bg-rose-500/15",
 } as const;
+const DOT = { approved: "bg-emerald-400", draft: "bg-amber-400", rejected: "bg-rose-400" } as const;
 
 function Stat({ label, value, hint, accent }: { label: string; value: string | number; hint?: string; accent?: boolean }) {
   return (
@@ -104,7 +105,8 @@ function Matrix({ projectId }: { projectId: string }) {
       {uncovered.length > 0 && (
         <Card className="border-amber-500/20 p-4 sm:p-5">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-amber-200">
-            <AlertCircle className="h-4 w-4" /> Gaps: {uncovered.length} requirement(s) without approved test cases
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>Gaps: {uncovered.length} requirement(s) without approved test cases</span>
           </h2>
           <ul className="flex flex-wrap gap-2">
             {uncovered.map((r) => (
@@ -121,6 +123,13 @@ function Matrix({ projectId }: { projectId: string }) {
       )}
 
       <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-white/10 px-4 py-2.5 text-xs text-zinc-400">
+          <span className="text-zinc-500">Test case status:</span>
+          {(["approved", "draft", "rejected"] as const).map((s) => (
+            <span key={s} className="flex items-center gap-1.5"><span className={cx("h-2 w-2 rounded-full", DOT[s])} />{TEST_STATUS_LABELS[s]}</span>
+          ))}
+          <span className="text-zinc-500">· click a test case to open it in the Test Suite</span>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm" data-testid="rtm-table">
             <thead className="border-b border-white/10 bg-white/[0.02] text-xs uppercase tracking-wider text-zinc-500">
@@ -152,9 +161,17 @@ function Matrix({ projectId }: { projectId: string }) {
                     ) : (
                       <div className="flex flex-wrap gap-1.5">
                         {r.testCases.map((tc) => (
-                          <span key={tc.id} title={`${tc.title} — ${TEST_STATUS_LABELS[tc.status]}`} className={cx("rounded-md border px-1.5 py-0.5 font-mono text-[11px]", CHIP[tc.status])}>
+                          <Link
+                            key={tc.id}
+                            href={`/tests?requirementId=${r.requirementId}&tc=${tc.id}`}
+                            title={`${tc.title} — ${TEST_STATUS_LABELS[tc.status]}`}
+                            aria-label={`${tc.code}: ${TEST_STATUS_LABELS[tc.status]} — open in Test Suite`}
+                            data-testid="rtm-tc"
+                            data-status={tc.status}
+                            className={cx("rounded-md border px-1.5 py-0.5 font-mono text-[11px] transition-colors", CHIP[tc.status])}
+                          >
                             {tc.code}
-                          </span>
+                          </Link>
                         ))}
                       </div>
                     )}

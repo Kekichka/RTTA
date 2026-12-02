@@ -6,6 +6,12 @@
  */
 export interface BenchmarkItem {
   code: string;
+  /**
+   * Held-out items cover domains for which the demo provider has NO dedicated rules.
+   * B-01…B-03 were also used as examples when the demo rules were written, so demo scores on them
+   * are not evidence of quality; held-out items keep the comparison fair.
+   */
+  heldOut?: boolean;
   title: string;
   description: string;
   expectedScenarios: { name: string; pattern: RegExp }[];
@@ -68,6 +74,45 @@ export const BENCHMARK: BenchmarkItem[] = [
       { name: "Image dimensions / cropping", pattern: /dimension|resolution|crop|resize|pixel/i },
       { name: "Replacing / deleting the picture", pattern: /replace|delete|remove|previous|existing/i },
       { name: "Visibility / privacy", pattern: /visib|privacy|who can see|public/i },
+    ],
+  },
+  {
+    code: "B-04",
+    heldOut: true,
+    title: "SMS login code",
+    description:
+      "As a user, I want to receive a 6-digit one-time code by SMS when I log in so that my account is better protected.",
+    expectedScenarios: [
+      { name: "Correct code accepted", pattern: /(correct|valid) (one-time )?code|enter(s|ing)? the (received|correct) code/i },
+      { name: "Wrong code rejected", pattern: /wrong|incorrect|invalid code|mismatch/i },
+      { name: "Expired code", pattern: /expir/i },
+      { name: "Code reused", pattern: /reus|already used|used (twice|again)|second time/i },
+      { name: "Too many attempts / lockout", pattern: /too many|attempt|lock|brute/i },
+      { name: "Code format boundary (5/7 digits, letters)", pattern: /5[- ]digit|7[- ]digit|fewer|more than 6|letters|non-?numeric|format/i },
+    ],
+    expectedAnalysisTopics: [
+      { name: "Code validity period", pattern: /expir|valid for|validity|lifetime/i },
+      { name: "Attempt limit / lockout", pattern: /attempt|lock|brute|rate/i },
+      { name: "SMS delivery problems / fallback", pattern: /deliver|not received|resend|fallback|alternative|phone number/i },
+    ],
+  },
+  {
+    code: "B-05",
+    heldOut: true,
+    title: "Cart item quantity",
+    description: "As a shopper, I want to change the quantity of a product in my cart so that I can buy the amount I need.",
+    expectedScenarios: [
+      { name: "Increase / decrease quantity", pattern: /increase|decrease|change (the )?quantity|update (the )?quantity/i },
+      { name: "Quantity zero / remove item", pattern: /\bzero\b|\b0\b|remov/i },
+      { name: "Negative or non-numeric quantity", pattern: /negative|-1|non-?numeric|letters|decimal|invalid quantity/i },
+      { name: "More than available stock", pattern: /stock|inventory|availab/i },
+      { name: "Maximum quantity limit", pattern: /max(imum)?|upper limit|limit per|large quantity/i },
+      { name: "Totals recalculated", pattern: /total|subtotal|price/i },
+    ],
+    expectedAnalysisTopics: [
+      { name: "Stock availability", pattern: /stock|inventory|availab/i },
+      { name: "Allowed range / maximum", pattern: /max(imum)?|minimum|range|limit/i },
+      { name: "Price / total recalculation", pattern: /price|total|discount/i },
     ],
   },
 ];

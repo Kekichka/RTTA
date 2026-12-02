@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { Loader2, X } from "lucide-react";
 import {
   createContext,
@@ -89,7 +90,9 @@ export function Badge({ tone = "neutral", children, className, title }: { tone?:
 // ---------- Surfaces ----------
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl border border-white/10 bg-[#07100a]/80 backdrop-blur", className)}>{children}</div>;
+  // Opaque surface: a translucent card + backdrop-blur over the fixed background grid produced
+  // banded / dotted line artifacts across text in Chromium-based browsers.
+  return <div className={cx("rounded-2xl border border-white/10 bg-[#07100a]", className)}>{children}</div>;
 }
 
 export function Spinner({ label }: { label?: string }) {
@@ -184,8 +187,10 @@ export function Modal({
     panel.current?.querySelector<HTMLElement>("input, textarea, select, button")?.focus();
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  // Portal to <body>: an ancestor with backdrop-filter (the sticky header) would otherwise become the
+  // containing block of this fixed overlay and clip/misplace it.
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-6" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={panel}
@@ -208,7 +213,8 @@ export function Modal({
         <div className="overflow-y-auto px-5 py-5">{children}</div>
         {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-white/10 px-5 py-4">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

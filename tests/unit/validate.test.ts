@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AIError } from "@/lib/ai/errors";
-import { MAX_TEST_CASES, extractJson, validateAnalysis, validateGeneration } from "@/lib/ai/validate";
+import { MAX_TEST_CASES, extractJson, stripPromptEcho, validateAnalysis, validateGeneration } from "@/lib/ai/validate";
 import { validAnalysis, validCase } from "../fixtures";
 
 describe("extractJson", () => {
@@ -54,5 +54,16 @@ describe("validateGeneration", () => {
     expect(() => validateGeneration({ testCases: [] })).toThrow(AIError);
     expect(() => validateGeneration({ testCases: [{ ...validCase("X"), type: "smoke" }] })).toThrow(AIError);
     expect(() => validateGeneration({ cases: [] })).toThrow(AIError);
+  });
+});
+
+describe("stripPromptEcho", () => {
+  it("removes echoed <requirement> tags and the Title line but keeps the text", () => {
+    const echoed = '<requirement id="REQ-001">\nTitle: Order cancellation\nAs a customer, I want to cancel [TBD: window start].\n</requirement>';
+    expect(stripPromptEcho(echoed)).toBe("As a customer, I want to cancel [TBD: window start].");
+    expect(stripPromptEcho("Plain improved text.")).toBe("Plain improved text.");
+    expect(stripPromptEcho("Order cancellation\n\nAs a customer, I want…", "Order cancellation")).toBe("As a customer, I want…");
+    expect(stripPromptEcho("Order cancellation is allowed [TBD: when]", "Order cancellation")).toBe("Order cancellation is allowed [TBD: when]");
+    expect(validateAnalysis({ ...validAnalysis, improvedRequirement: echoed }).improvedRequirement).not.toMatch(/requirement|Title:/);
   });
 });

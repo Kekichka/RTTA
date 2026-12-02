@@ -47,7 +47,9 @@ function TestSuite({ projectId }: { projectId: string }) {
   const [requirements, setRequirements] = useState<RequirementSummary[]>([]);
   const [tests, setTests] = useState<TestCase[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  // ?tc=<id> (from Traceability / Workspace links) opens and highlights one test case.
+  const focusId = params.get("tc");
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(focusId ? [focusId] : []));
   const [editing, setEditing] = useState<TestCase | "new" | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
 
@@ -73,6 +75,11 @@ function TestSuite({ projectId }: { projectId: string }) {
     else sp.delete(key);
     router.replace(`/tests${sp.toString() ? `?${sp}` : ""}`, { scroll: false });
   };
+
+  const focusLoaded = !!tests?.some((t) => t.id === focusId);
+  useEffect(() => {
+    if (focusLoaded && focusId) document.getElementById(`tc-${focusId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [focusLoaded, focusId]);
 
   const reqById = useMemo(() => new Map(requirements.map((r) => [r.id, r])), [requirements]);
   const counts = useMemo(() => {
@@ -221,8 +228,8 @@ function TestSuite({ projectId }: { projectId: string }) {
           const req = reqById.get(tc.requirementId);
           const open = expanded.has(tc.id);
           return (
-            <li key={tc.id} data-testid="test-case">
-              <Card className={cx("overflow-hidden transition-colors", tc.status === "rejected" && "opacity-60")}>
+            <li key={tc.id} id={`tc-${tc.id}`} data-testid="test-case" data-focused={tc.id === focusId || undefined} className="scroll-mt-24">
+              <Card className={cx("overflow-hidden transition-colors", tc.status === "rejected" && "opacity-60", tc.id === focusId && "ring-2 ring-emerald-500/60")}>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                   <button onClick={() => toggle(tc.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open}>
                     <ChevronDown className={cx("h-4 w-4 shrink-0 text-zinc-500 transition-transform", open && "rotate-180")} />

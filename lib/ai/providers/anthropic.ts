@@ -59,7 +59,7 @@ export class AnthropicProvider implements AIProvider {
   }
 
   async analyze(req: Parameters<AIProvider["analyze"]>[0]) {
-    return validateAnalysis(await this.call(ANALYSIS_SYSTEM, analysisUserPrompt(req), AnalysisResultSchema));
+    return validateAnalysis(await this.call(ANALYSIS_SYSTEM, analysisUserPrompt(req), AnalysisResultSchema), req.title);
   }
 
   async generate(...[req, analysis]: Parameters<AIProvider["generate"]>) {

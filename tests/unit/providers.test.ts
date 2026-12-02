@@ -49,7 +49,7 @@ describe("resolveProvider (configuration)", () => {
 });
 
 describe("OpenAICompatibleProvider", () => {
-  const make = (fetchImpl: typeof fetch, timeout = 5000) => new OpenAICompatibleProvider("key", "model-x", "https://example.test/v1/", timeout, fetchImpl);
+  const make = (fetchImpl: typeof fetch, timeout = 5000) => new OpenAICompatibleProvider("key", "model-x", "https://example.test/v1/", timeout, fetchImpl, 0);
 
   it("sends a JSON-mode request with the key server-side and validates the result", async () => {
     const fetchMock = vi.fn(async () => completion(JSON.stringify(validAnalysis)));
@@ -61,6 +61,7 @@ describe("OpenAICompatibleProvider", () => {
     const body = JSON.parse(init.body as string);
     expect(body.model).toBe("model-x");
     expect(body.response_format).toEqual({ type: "json_object" });
+    expect(body.max_completion_tokens).toBe(16384);
     expect(body.messages[1].content).toContain("<requirement id=\"REQ-001\">");
   });
 
@@ -81,6 +82,32 @@ describe("OpenAICompatibleProvider", () => {
     expect(await codeOf(make(status(401)).analyze(req))).toBe("auth");
     expect(await codeOf(make(status(429)).analyze(req))).toBe("rate_limited");
     expect(await codeOf(make(status(500)).analyze(req))).toBe("provider_error");
+  });
+
+  it("retries a transient 503 or a short rate limit once, and explains an overloaded provider", async () => {
+    const ok = new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(validAnalysis) }, finish_reason: "stop" }] }));
+    const flaky = vi.fn().mockResolvedValueOnce(new Response("busy", { status: 503 })).mockResolvedValueOnce(ok);
+    expect((await make(flaky as unknown as typeof fetch).analyze(req)).summary).toBe(validAnalysis.summary);
+    expect(flaky).toHaveBeenCalledTimes(2);
+
+    const down = vi.fn(async () => new Response("busy", { status: 503 }));
+    const err = await make(down as unknown as typeof fetch).analyze(req).catch((e) => e);
+    expect(err).toBeInstanceOf(AIError);
+    expect(err.message).toMatch(/temporarily overloaded/);
+    expect(down).toHaveBeenCalledTimes(2);
+
+    const limited = vi.fn()
+      .mockResolvedValueOnce(new Response("slow down", { status: 429, headers: { "retry-after": "0.01" } }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(validAnalysis) }, finish_reason: "stop" }] })));
+    expect((await make(limited as unknown as typeof fetch).analyze(req)).summary).toBe(validAnalysis.summary);
+    expect(limited).toHaveBeenCalledTimes(2);
+    const longWait = vi.fn(async () => new Response("quota", { status: 429, headers: { "retry-after": "3600" } }));
+    expect(await codeOf(make(longWait as unknown as typeof fetch).analyze(req))).toBe("rate_limited");
+    expect(longWait).toHaveBeenCalledTimes(1);
+
+    const auth = vi.fn(async () => new Response("no", { status: 401 }));
+    await make(auth as unknown as typeof fetch).analyze(req).catch(() => {});
+    expect(auth).toHaveBeenCalledTimes(1);
   });
 
   it("maps network failures and timeouts", async () => {
@@ -143,8 +170,43 @@ describe("Demo provider (rule-based, not AI)", () => {
     expect(r.summary).toMatch(/demo/i);
   });
 
-  it("adds a boundary case only when the requirement contains numbers", () => {
-    expect(demoTestCases(req).some((c) => c.type === "boundary")).toBe(false);
-    expect(demoTestCases({ ...req, description: "Cancel within 30 minutes" }).some((c) => c.type === "boundary")).toBe(true);
+  it("always includes edge-case and boundary tests; boundary cases without stated numbers are assumption-based", () => {
+    const plain = demoTestCases({ code: "R", title: "Profile", description: "As a user, I want to edit my profile." });
+    expect(plain.some((c) => c.type === "edge_case")).toBe(true);
+    const boundary = plain.filter((c) => c.type === "boundary");
+    expect(boundary.length).toBeGreaterThan(0);
+    expect(boundary.every((c) => c.basedOnAssumption)).toBe(true);
+    const windowed = demoTestCases({ ...req, description: "As a customer, I want to cancel an order within 30 minutes." });
+    expect(windowed.filter((c) => c.type === "boundary").some((c) => !c.basedOnAssumption)).toBe(true);
+  });
+
+  it("derives domain-specific cases from the requirement text instead of generic templates", () => {
+    const titles = demoTestCases({
+      code: "R",
+      title: "Password reset via email",
+      description: "As a registered user, I want to reset my password using my email address so that I can regain access to my account.",
+    }).map((c) => c.title);
+    expect(titles).toEqual(expect.arrayContaining(["Open an expired reset link", "Reuse a reset link that was already used"]));
+    expect(titles.join(" ")).not.toMatch(/when the user performs|successful main flow/);
+    const upload = demoTestCases({ code: "R", title: "Avatar", description: "As a user, I want to upload a profile picture (JPG or PNG, max 5 MB)." });
+    expect(upload.map((c) => c.title)).toEqual(expect.arrayContaining(["Upload an image of exactly 5 MB", "Reject an image larger than 5 MB"]));
+  });
+
+  it("keeps generated titles unique and within the case limit", () => {
+    const cases = demoTestCases({ code: "R", title: "Orders", description: "As a logged-in customer, I want to cancel an order within 30 minutes so that I can fix mistakes. I can also search my orders and upload a PDF invoice up to 2 MB." });
+    expect(new Set(cases.map((c) => c.title.toLowerCase())).size).toBe(cases.length);
+    expect(cases.length).toBeLessThanOrEqual(15);
+  });
+
+  it("inserts [TBD] markers inline next to vague wording", () => {
+    const r = demoAnalysis({ code: "R", title: "Login", description: "The login should be secure and the session should expire after some time." });
+    expect(r.improvedRequirement).toMatch(/secure \[TBD: [^\]]+\] and/);
+    expect(r.improvedRequirement).toMatch(/some time \[TBD: exact duration\]/);
+    expect(r.issues.map((i) => i.excerpt)).toEqual(expect.arrayContaining(["secure", "some time"]));
+  });
+
+  it("parses the user story into criteria that reuse its actor and benefit", () => {
+    const r = demoAnalysis({ code: "R", title: "Avatar", description: "As a user, I want to upload a profile picture so that other users can recognise me." });
+    expect(r.acceptanceCriteria[0]).toMatch(/^Given the user .* when they upload a profile picture, then other users can recognise them\.$/);
   });
 });

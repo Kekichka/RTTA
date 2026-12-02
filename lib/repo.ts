@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isAnalysisStale } from "./staleness";
 import { getDb, transaction } from "./db";
 import {
   AnalysisResultSchema,
@@ -140,16 +141,26 @@ export function listRequirements(projectId: string): RequirementSummary[] {
       `SELECT r.*,
         (SELECT COUNT(*) FROM test_cases t WHERE t.requirement_id = r.id) AS tc_count,
         (SELECT COUNT(*) FROM test_cases t WHERE t.requirement_id = r.id AND t.status = 'approved') AS approved_count,
-        EXISTS (SELECT 1 FROM analyses a WHERE a.requirement_id = r.id) AS has_analysis
+        (SELECT COUNT(*) FROM test_cases t WHERE t.requirement_id = r.id AND t.source <> 'manual' AND t.created_at < r.updated_at) AS outdated_count,
+        (SELECT a.requirement_snapshot FROM analyses a WHERE a.requirement_id = r.id ORDER BY a.created_at DESC, a.rowid DESC LIMIT 1) AS a_snapshot,
+        (SELECT a.created_at FROM analyses a WHERE a.requirement_id = r.id ORDER BY a.created_at DESC, a.rowid DESC LIMIT 1) AS a_created
        FROM requirements r WHERE r.project_id = ? ORDER BY r.created_at ASC, r.code ASC`,
     )
     .all(projectId) as Row[];
-  return rows.map((r) => ({
-    ...toRequirement(r),
-    testCaseCount: Number(r.tc_count),
-    approvedCount: Number(r.approved_count),
-    hasAnalysis: Number(r.has_analysis) === 1,
-  }));
+  return rows.map((r) => {
+    const req = toRequirement(r);
+    const hasAnalysis = r.a_snapshot !== null && r.a_snapshot !== undefined;
+    return {
+      ...req,
+      testCaseCount: Number(r.tc_count),
+      approvedCount: Number(r.approved_count),
+      hasAnalysis,
+      analysisStale: hasAnalysis
+        ? isAnalysisStale({ requirementSnapshot: r.a_snapshot as string, createdAt: r.a_created as string }, req)
+        : false,
+      outdatedTestCount: Number(r.outdated_count),
+    };
+  });
 }
 
 export function getRequirement(id: string): Requirement | null {
@@ -179,9 +190,13 @@ export function createRequirement(projectId: string, input: { title: string; des
 
 export function updateRequirement(id: string, patch: { title?: string; description?: string }): Requirement {
   const r = requireRequirement(id);
+  const title = patch.title ?? r.title;
+  const description = patch.description ?? r.description;
+  // A save without content changes must not mark analyses / test cases as outdated.
+  if (title === r.title && description === r.description) return r;
   getDb()
     .prepare("UPDATE requirements SET title = ?, description = ?, updated_at = ? WHERE id = ?")
-    .run(patch.title ?? r.title, patch.description ?? r.description, now(), id);
+    .run(title, description, now(), id);
   return requireRequirement(id);
 }
 

@@ -87,6 +87,16 @@ describe("analysis and generation workflow", () => {
     expect((gen.mock.calls[0] as unknown[])[1]).toBeNull();
   });
 
+  it("does not pass the analysis to generation after a title-only change", async () => {
+    const gen = vi.fn(async () => [{ ...(await fakeProvider().generate({ code: "", title: "", description: "" }, null))[0] }]);
+    setProviderForTests(fakeProvider({ generate: gen }));
+    const { r } = await seed();
+    await analyze.POST(send("POST", "/"), ctx(r.id));
+    expect((await (await generate.POST(send("POST", "/"), ctx(r.id))).json()).usedAnalysis).toBe(true);
+    await requirement.PATCH(send("PATCH", "/", { title: "A different title" }), ctx(r.id));
+    expect((await (await generate.POST(send("POST", "/"), ctx(r.id))).json()).usedAnalysis).toBe(false);
+  });
+
   it("maps AI failures to clear HTTP errors and stores nothing", async () => {
     const { p, r } = await seed();
     for (const [code, http] of [["timeout", 504], ["rate_limited", 429], ["auth", 502], ["not_configured", 503]] as const) {
@@ -119,6 +129,21 @@ describe("analysis and generation workflow", () => {
     const s = await (await status.GET()).json();
     process.env = prev;
     expect(s).toMatchObject({ provider: "demo", isDemo: true });
+    expect(s.keyConfigured).toBeUndefined();
+  });
+
+  it("reports the configured provider without exposing the key", async () => {
+    setProviderForTests(null);
+    const prev = { ...process.env };
+    process.env.AI_PROVIDER = "openai-compatible";
+    process.env.OPENAI_API_KEY = "sk-test-secret-value";
+    process.env.OPENAI_BASE_URL = "https://user:pass@example.test/v1/openai";
+    process.env.AI_MODEL = "test-model";
+    const text = await (await status.GET()).text();
+    process.env = prev;
+    expect(JSON.parse(text)).toMatchObject({ provider: "openai-compatible", model: "test-model", isDemo: false, endpoint: "example.test", keyConfigured: true });
+    expect(text).not.toContain("sk-test-secret-value");
+    expect(text).not.toContain("pass");
   });
 });
 

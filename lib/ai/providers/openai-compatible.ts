@@ -26,9 +26,33 @@ export class OpenAICompatibleProvider implements AIProvider {
     private baseUrl = "https://api.openai.com/v1",
     private timeoutMs = 90_000,
     private fetchImpl: typeof fetch = fetch,
+    /** Delay before the single retry of a transient failure (HTTP 500/502/503/529). */
+    private retryDelayMs = 2000,
+    /** Output budget; reasoning models (e.g. gpt-oss) spend part of it on hidden reasoning. */
+    private maxOutputTokens = 16384,
   ) {}
 
   private async complete(system: string, user: string): Promise<string> {
+    try {
+      return await this.completeOnce(system, user);
+    } catch (err) {
+      if (err instanceof AIError && err.code === "provider_error" && /^HTTP (500|502|503|529)\b/.test(err.detail ?? "")) {
+        console.warn(`[rtta] transient provider error, retrying once in ${this.retryDelayMs} ms:`, err.detail?.slice(0, 120));
+        await new Promise((r) => setTimeout(r, this.retryDelayMs));
+        return this.completeOnce(system, user);
+      }
+      // Per-minute rate limits: wait as long as the provider asks (Retry-After), if that is short.
+      const wait = err instanceof AIError && err.code === "rate_limited" ? retryAfterMs(err.detail) : null;
+      if (wait !== null && wait <= MAX_RATE_LIMIT_WAIT_MS) {
+        console.warn(`[rtta] rate limited, retrying once in ${wait} ms`);
+        await new Promise((r) => setTimeout(r, wait));
+        return this.completeOnce(system, user);
+      }
+      throw err;
+    }
+  }
+
+  private async completeOnce(system: string, user: string): Promise<string> {
     let res: Response;
     try {
       res = await this.fetchImpl(`${this.baseUrl.replace(/\/$/, "")}/chat/completions`, {
@@ -37,6 +61,7 @@ export class OpenAICompatibleProvider implements AIProvider {
         body: JSON.stringify({
           model: this.model,
           temperature: 0.2,
+          max_completion_tokens: this.maxOutputTokens,
           response_format: { type: "json_object" },
           messages: [
             { role: "system", content: system },
@@ -50,7 +75,11 @@ export class OpenAICompatibleProvider implements AIProvider {
       if (name === "TimeoutError" || name === "AbortError") throw new AIError("timeout", String(err));
       throw new AIError("provider_error", `Network error: ${String(err)}`);
     }
-    if (!res.ok) throw mapHttpStatus(res.status, (await res.text().catch(() => "")).slice(0, 500));
+    if (!res.ok) {
+      const body = (await res.text().catch(() => "")).slice(0, 500);
+      const retryAfter = res.headers.get("retry-after");
+      throw mapHttpStatus(res.status, retryAfter ? `retry-after=${retryAfter}; ${body}` : body);
+    }
 
     let body: { choices?: { message?: { content?: string | null; refusal?: string | null }; finish_reason?: string }[] };
     try {
@@ -68,7 +97,7 @@ export class OpenAICompatibleProvider implements AIProvider {
 
   async analyze(req: Parameters<AIProvider["analyze"]>[0]) {
     const text = await this.complete(`${ANALYSIS_SYSTEM}\n\n${ANALYSIS_JSON_SHAPE}`, analysisUserPrompt(req));
-    return validateAnalysis(extractJson(text));
+    return validateAnalysis(extractJson(text), req.title);
   }
 
   async generate(...[req, analysis]: Parameters<AIProvider["generate"]>) {
@@ -78,4 +107,12 @@ export class OpenAICompatibleProvider implements AIProvider {
     );
     return validateGeneration(extractJson(text));
   }
+}
+
+const MAX_RATE_LIMIT_WAIT_MS = 30_000;
+
+/** Parses "retry-after=<seconds>" recorded in the error detail (seconds, possibly fractional). */
+function retryAfterMs(detail?: string): number | null {
+  const m = detail?.match(/^retry-after=(\d+(?:\.\d+)?)/);
+  return m ? Math.ceil(Number(m[1]) * 1000) + 250 : null;
 }

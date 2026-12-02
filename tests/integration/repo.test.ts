@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDatabase, setDbForTests } from "@/lib/db";
 import * as repo from "@/lib/repo";
+import { requirementFingerprint } from "@/lib/staleness";
 import { validAnalysis, validCase } from "../fixtures";
 
 const setup = () => {
@@ -21,6 +22,18 @@ describe("projects and requirements", () => {
     expect(edited.title).toBe("Reset");
     expect(edited.description).toBe("Changed text of the requirement");
     expect(repo.listRequirements(p.id).map((x) => x.code)).toEqual(["REQ-001", "REQ-002"]);
+  });
+
+  it("reports outdated analyses and generated cases after a title-only edit, but not after a no-op save", async () => {
+    const { p, r } = setup();
+    repo.saveAnalysis({ requirementId: r.id, provider: "x", model: "m", isDemo: false, requirementSnapshot: requirementFingerprint(r), result: validAnalysis });
+    repo.replaceGeneratedTestCases(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" });
+    await new Promise((res) => setTimeout(res, 5));
+    const same = repo.updateRequirement(r.id, { title: r.title, description: r.description });
+    expect(same.updatedAt).toBe(r.updatedAt);
+    expect(repo.listRequirements(p.id)[0]).toMatchObject({ hasAnalysis: true, analysisStale: false, outdatedTestCount: 0 });
+    repo.updateRequirement(r.id, { title: "Reset password" });
+    expect(repo.listRequirements(p.id)[0]).toMatchObject({ analysisStale: true, outdatedTestCount: 1 });
   });
 
   it("does not reuse IDs after deletion", () => {

@@ -47,5 +47,11 @@ export function mapHttpStatus(status: number, detail: string): AIError {
   if (status === 401 || status === 403) return new AIError("auth", detail);
   if (status === 429) return new AIError("rate_limited", detail);
   if (status === 408 || status === 504) return new AIError("timeout", detail);
+  if (status === 503 || status === 529)
+    return new AIError(
+      "provider_error",
+      `HTTP ${status}: ${detail}`,
+      "The AI provider is temporarily overloaded or unavailable. Please try again in a few minutes.",
+    );
   return new AIError("provider_error", `HTTP ${status}: ${detail}`);
 }
