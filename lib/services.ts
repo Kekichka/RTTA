@@ -1,5 +1,6 @@
 import { getProvider } from "./ai";
 import { AIError } from "./ai/errors";
+import { withTraceContext } from "./ai/trace";
 import type { AIProvider } from "./ai/types";
 import type { Analysis, TestCase } from "./domain";
 import * as repo from "./repo";
@@ -25,7 +26,9 @@ function logAndRethrow(err: unknown): never {
 
 export async function analyzeRequirement(requirementId: string, provider: AIProvider = getProvider()): Promise<Analysis> {
   const req = repo.requireRequirement(requirementId);
-  const result = await withValidationRetry(() => provider.analyze(req)).catch(logAndRethrow);
+  const result = await withTraceContext({ role: "analyst", requirementCode: req.code }, () =>
+    withValidationRetry(() => provider.analyze(req)),
+  ).catch(logAndRethrow);
   return repo.saveAnalysis({
     requirementId,
     provider: provider.name,
@@ -44,7 +47,9 @@ export async function generateTestCases(
   const latest = repo.getLatestAnalysis(requirementId);
   // An analysis made for an older version of the title/text is not passed to the model.
   const analysis = latest && !isAnalysisStale(latest, req) ? latest.result : null;
-  const cases = await withValidationRetry(() => provider.generate(req, analysis)).catch(logAndRethrow);
+  const cases = await withTraceContext({ role: "generator", requirementCode: req.code }, () =>
+    withValidationRetry(() => provider.generate(req, analysis)),
+  ).catch(logAndRethrow);
   const stored = repo.replaceGeneratedTestCases(requirementId, cases, {
     source: provider.isDemo ? "demo" : "ai",
     provider: provider.name,

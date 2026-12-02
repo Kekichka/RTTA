@@ -17,3 +17,6 @@ data/
 !.env.example
 next-env.d.ts
 *.tsbuildinfo
+
+# personal Claude Code settings
+.claude/settings.local.json

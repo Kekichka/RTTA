@@ -4,7 +4,9 @@ import type { z } from "zod";
 import { AnalysisResultSchema, GenerationResultSchema } from "../../domain";
 import { AIError } from "../errors";
 import { ANALYSIS_SYSTEM, GENERATION_SYSTEM, analysisUserPrompt, generationUserPrompt } from "../prompts";
+import { recordTrace } from "../trace";
 import type { AIProvider } from "../types";
+import { EMPTY_USAGE, fromAnthropicUsage } from "../usage";
 import { validateAnalysis, validateGeneration } from "../validate";
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
@@ -37,7 +39,12 @@ export class AnthropicProvider implements AIProvider {
     this.client = client ?? new Anthropic({ apiKey, timeout: timeoutMs, maxRetries: 1 });
   }
 
-  private async call<S extends z.ZodType>(system: string, user: string, schema: S): Promise<unknown> {
+  private async call<S extends z.ZodType>(system: string, user: string, schema: S, operation: string): Promise<unknown> {
+    const started = Date.now();
+    let usage = EMPTY_USAGE;
+    let finishReason: string | null = null;
+    const trace = (status: string) =>
+      recordTrace({ operation, attempt: 1, provider: this.name, model: this.model, status, finishReason, latencyMs: Date.now() - started, ...usage });
     try {
       const response = await this.client.beta.messages.parse({
         model: this.model,
@@ -49,22 +56,27 @@ export class AnthropicProvider implements AIProvider {
           ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
           : {}),
       });
+      usage = fromAnthropicUsage(response.usage);
+      finishReason = response.stop_reason ?? null;
       if (response.stop_reason === "refusal") throw new AIError("refused", JSON.stringify(response.stop_details));
       if (response.stop_reason === "max_tokens") throw new AIError("invalid_response", "Output truncated (max_tokens)");
       if (response.parsed_output == null) throw new AIError("invalid_response", "Structured output missing");
+      trace("ok");
       return response.parsed_output;
     } catch (err) {
-      throw mapAnthropicError(err);
+      const mapped = mapAnthropicError(err);
+      trace(mapped.code);
+      throw mapped;
     }
   }
 
   async analyze(req: Parameters<AIProvider["analyze"]>[0]) {
-    return validateAnalysis(await this.call(ANALYSIS_SYSTEM, analysisUserPrompt(req), AnalysisResultSchema), req.title);
+    return validateAnalysis(await this.call(ANALYSIS_SYSTEM, analysisUserPrompt(req), AnalysisResultSchema, "analyze"), req.title);
   }
 
   async generate(...[req, analysis]: Parameters<AIProvider["generate"]>) {
     return validateGeneration(
-      await this.call(GENERATION_SYSTEM, generationUserPrompt(req, analysis), GenerationResultSchema),
+      await this.call(GENERATION_SYSTEM, generationUserPrompt(req, analysis), GenerationResultSchema, "generate"),
     );
   }
 }
