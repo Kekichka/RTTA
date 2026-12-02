@@ -11,7 +11,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "next build && playwright test",
-    "eval": "vitest run --config vitest.eval.config.ts"
+    "eval": "vitest run --config vitest.eval.config.ts tests/eval/quality.eval.ts",
+    "calibrate": "vitest run --config vitest.eval.config.ts tests/eval/calibration.eval.ts",
+    "calibration:cases": "node --experimental-strip-types scripts/make-calibration-set.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

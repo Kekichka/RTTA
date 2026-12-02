@@ -13,6 +13,9 @@ import {
   type TestCaseCreate,
   type TestCasePatch,
   type TestSource,
+  type AgentRun,
+  type RequirementFlag,
+  type Verification,
 } from "./domain";
 
 /** Thrown for invalid references / missing records; mapped to 4xx by the API layer. */
@@ -42,6 +45,7 @@ function toRequirement(r: Row): Requirement {
     code: r.code as string,
     title: r.title as string,
     description: r.description as string,
+    flag: r.flag ? (JSON.parse(r.flag as string) as RequirementFlag) : null,
     createdAt: r.created_at as string,
     updatedAt: r.updated_at as string,
   };
@@ -75,6 +79,7 @@ function toTestCase(r: Row): TestCase {
     expectedResult: r.expected_result as string,
     testData: r.test_data as string,
     basedOnAssumption: r.based_on_assumption === 1,
+    verification: r.verification ? (JSON.parse(r.verification as string) as Verification) : null,
     status: r.status as TestCase["status"],
     source: r.source as TestSource,
     provider: r.provider as string,
@@ -194,8 +199,9 @@ export function updateRequirement(id: string, patch: { title?: string; descripti
   const description = patch.description ?? r.description;
   // A save without content changes must not mark analyses / test cases as outdated.
   if (title === r.title && description === r.description) return r;
+  // A flag set by the agent refers to the old text, so it is cleared with the content change.
   getDb()
-    .prepare("UPDATE requirements SET title = ?, description = ?, updated_at = ? WHERE id = ?")
+    .prepare("UPDATE requirements SET title = ?, description = ?, flag = NULL, updated_at = ? WHERE id = ?")
     .run(title, description, now(), id);
   return requireRequirement(id);
 }
@@ -287,6 +293,7 @@ function insertTestCase(
   requirementId: string,
   tc: GeneratedTestCase,
   meta: { source: TestSource; provider: string; model: string },
+  verification: Verification | null = null,
 ): string {
   const id = randomUUID();
   const ts = now();
@@ -295,8 +302,8 @@ function insertTestCase(
     .prepare(
       `INSERT INTO test_cases (id, project_id, requirement_id, code, title, description, type, priority,
         preconditions, steps, expected_result, test_data, based_on_assumption, status, source, provider, model,
-        edited, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, 0, ?, ?)`,
+        edited, verification, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, 0, ?, ?, ?)`,
     )
     .run(
       id,
@@ -315,6 +322,7 @@ function insertTestCase(
       meta.source,
       meta.provider,
       meta.model,
+      verification ? JSON.stringify(verification) : null,
       ts,
       ts,
     );
@@ -322,22 +330,49 @@ function insertTestCase(
 }
 
 /**
- * Stores generated test cases for a requirement. Unreviewed (draft) generated cases of the same
- * requirement are replaced; approved/rejected and manual cases are preserved.
+ * Saves test cases that passed the verifier gate. With `replaceDrafts` (first save of an agent run) the
+ * requirement's unreviewed generated drafts are replaced; approved/rejected and manual cases are kept.
  */
-export function replaceGeneratedTestCases(
+export function saveVerifiedTestCases(
   requirementId: string,
-  cases: GeneratedTestCase[],
+  cases: { testCase: GeneratedTestCase; verification: Verification }[],
   meta: { source: Exclude<TestSource, "manual">; provider: string; model: string },
+  replaceDrafts: boolean,
 ): { created: TestCase[]; replaced: number } {
   const req = requireRequirement(requirementId);
   return transaction(() => {
-    const del = getDb()
-      .prepare("DELETE FROM test_cases WHERE requirement_id = ? AND status = 'draft' AND source IN ('ai','demo')")
-      .run(requirementId);
-    const ids = cases.map((c) => insertTestCase(req.projectId, requirementId, c, meta));
-    return { created: ids.map(requireTestCase), replaced: Number(del.changes) };
+    const replaced = replaceDrafts
+      ? Number(
+          getDb()
+            .prepare("DELETE FROM test_cases WHERE requirement_id = ? AND status = 'draft' AND source IN ('ai','demo')")
+            .run(requirementId).changes,
+        )
+      : 0;
+    const ids = cases.map((c) => insertTestCase(req.projectId, requirementId, c.testCase, meta, c.verification));
+    return { created: ids.map(requireTestCase), replaced };
   });
+}
+
+// ---------- agent: flags and runs ----------
+
+export function setRequirementFlag(id: string, flag: RequirementFlag | null) {
+  requireRequirement(id);
+  getDb().prepare("UPDATE requirements SET flag = ? WHERE id = ?").run(flag ? JSON.stringify(flag) : null, id);
+}
+
+export function saveAgentRun(run: Omit<AgentRun, "id" | "createdAt">): AgentRun {
+  const stored: AgentRun = { ...run, id: randomUUID(), createdAt: now() };
+  getDb()
+    .prepare("INSERT INTO agent_runs (id, requirement_id, result, created_at) VALUES (?, ?, ?, ?)")
+    .run(stored.id, stored.requirementId, JSON.stringify(stored), stored.createdAt);
+  return stored;
+}
+
+export function getLatestAgentRun(requirementId: string): AgentRun | null {
+  const r = getDb()
+    .prepare("SELECT result FROM agent_runs WHERE requirement_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1")
+    .get(requirementId) as { result: string } | undefined;
+  return r ? (JSON.parse(r.result) as AgentRun) : null;
 }
 
 export function createManualTestCase(projectId: string, input: TestCaseCreate): TestCase {

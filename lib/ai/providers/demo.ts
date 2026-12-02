@@ -679,7 +679,4 @@ export class DemoProvider implements AIProvider {
     return demoAnalysis(req);
   }
 
-  async generate(req: RequirementInput) {
-    return demoTestCases(req);
-  }
 }

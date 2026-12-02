@@ -5,7 +5,7 @@ import { AIError } from "@/lib/ai/errors";
 import { AnthropicProvider } from "@/lib/ai/providers/anthropic";
 import { DemoProvider, demoAnalysis, demoTestCases } from "@/lib/ai/providers/demo";
 import { OpenAICompatibleProvider } from "@/lib/ai/providers/openai-compatible";
-import { validAnalysis, validCase } from "../fixtures";
+import { validAnalysis } from "../fixtures";
 
 const req = { code: "REQ-001", title: "Password reset", description: "As a registered user, I want to reset my password." };
 
@@ -65,14 +65,14 @@ describe("OpenAICompatibleProvider", () => {
     expect(body.messages[1].content).toContain("<requirement id=\"REQ-001\">");
   });
 
-  it("accepts fenced JSON for generation", async () => {
-    const f = async () => completion("```json\n" + JSON.stringify({ testCases: [validCase("A")] }) + "\n```");
-    expect(await make(f as unknown as typeof fetch).generate(req, null)).toHaveLength(1);
+  it("accepts fenced JSON", async () => {
+    const f = async () => completion("```json\n" + JSON.stringify(validAnalysis) + "\n```");
+    expect((await make(f as unknown as typeof fetch).analyze(req)).issues).toHaveLength(2);
   });
 
   it("maps malformed and schema-invalid output to invalid_response", async () => {
     expect(await codeOf(make((async () => completion("not json")) as unknown as typeof fetch).analyze(req))).toBe("invalid_response");
-    expect(await codeOf(make((async () => completion('{"testCases":[{"title":1}]}')) as unknown as typeof fetch).generate(req, null))).toBe("invalid_response");
+    expect(await codeOf(make((async () => completion('{"summary":1}')) as unknown as typeof fetch).analyze(req))).toBe("invalid_response");
     expect(await codeOf(make((async () => completion(null)) as unknown as typeof fetch).analyze(req))).toBe("invalid_response");
     expect(await codeOf(make((async () => completion("{}", { finish_reason: "length" })) as unknown as typeof fetch).analyze(req))).toBe("invalid_response");
   });
@@ -141,7 +141,7 @@ describe("AnthropicProvider", () => {
   it("handles refusal, truncation and missing output", async () => {
     expect(await codeOf(withParse(async () => ({ stop_reason: "refusal", stop_details: {} })).analyze(req))).toBe("refused");
     expect(await codeOf(withParse(async () => ({ stop_reason: "max_tokens", parsed_output: null })).analyze(req))).toBe("invalid_response");
-    expect(await codeOf(withParse(async () => ({ stop_reason: "end_turn", parsed_output: null })).generate(req, null))).toBe("invalid_response");
+    expect(await codeOf(withParse(async () => ({ stop_reason: "end_turn", parsed_output: null })).analyze(req))).toBe("invalid_response");
   });
 
   it("maps SDK errors to user-facing AI errors", async () => {

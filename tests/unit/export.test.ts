@@ -4,12 +4,12 @@ import type { Project, Requirement, TestCase } from "@/lib/domain";
 
 const project: Project = { id: "p", name: "Shop / Checkout", description: "", createdAt: "", updatedAt: "" };
 const requirement: Requirement = {
-  id: "r1", projectId: "p", code: "REQ-001", title: "Скидання пароля", description: "desc", createdAt: "", updatedAt: "",
+  id: "r1", projectId: "p", code: "REQ-001", title: "Скидання пароля", description: "desc", flag: null, createdAt: "", updatedAt: "",
 };
 const testCase: TestCase = {
   id: "t1", projectId: "p", requirementId: "r1", code: "TC-001", title: 'Title with "quotes", comma',
   description: "multi\nline", type: "negative", priority: "high", preconditions: ["User exists"],
-  steps: ["Open page", "Submit"], expectedResult: "=HYPERLINK(evil)", testData: "-1", basedOnAssumption: true,
+  steps: ["Open page", "Submit"], expectedResult: "=HYPERLINK(evil)", testData: "-1", basedOnAssumption: true, verification: null,
   status: "approved", source: "ai", provider: "anthropic", model: "claude-opus-5-5", edited: true,
   createdAt: "2026-01-01", updatedAt: "2026-01-02",
 };

@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { PageHeading, RequireProject } from "@/components/app-shell";
-import { SourceBadge, StatusBadge, TypeBadge } from "@/components/brand";
+import { SourceBadge, StatusBadge, TypeBadge, VerifiedBadge } from "@/components/brand";
 import { useProjects } from "@/components/project-context";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Spinner, cx, useConfirm, useToast } from "@/components/ui";
 import { AnalysisPanel, ImprovedSpecPanel } from "@/components/workspace/analysis-panel";
 import { TbdText } from "@/components/workspace/tbd-text";
 import { RequirementForm } from "@/components/workspace/requirement-form";
 import { api } from "@/lib/api-client";
-import type { Analysis, Requirement, RequirementSummary, TestCase } from "@/lib/domain";
+import { FLAG_KIND_LABELS, type AgentRun, type Analysis, type Requirement, type RequirementSummary, type TestCase } from "@/lib/domain";
 import { isAnalysisStale, outdatedGeneratedCases } from "@/lib/staleness";
 
 export default function WorkspacePage() {
@@ -244,6 +244,7 @@ function RequirementDetail({
 
   const [requirement, setRequirement] = useState<Requirement | null>(null);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [latestRun, setLatestRun] = useState<AgentRun | null>(null);
   const [tests, setTests] = useState<TestCase[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"analyze" | "generate" | null>(null);
@@ -260,6 +261,7 @@ function RequirementDetail({
       setLoadError(null);
       setRequirement(detail.requirement);
       setAnalysis(detail.analysis);
+      setLatestRun(detail.latestRun);
       setTests(tcs);
     } catch (e) {
       setLoadError((e as Error).message);
@@ -310,7 +312,10 @@ function RequirementDetail({
     setTab("tests");
     try {
       const res = await api.generate(requirement.id);
-      toast(`${res.created.length} test case(s) generated — review them before use`, "success");
+      if (res.flag) toast(`${requirement.code} was flagged: ${FLAG_KIND_LABELS[res.flag.kind]}`, "error");
+      else if (res.run.stopReason === "finished")
+        toast(`${res.created.length} test case(s) generated and verified — review them before use`, "success");
+      else toast(`Generation stopped early (${STOP_LABELS[res.run.stopReason]}) — ${res.created.length} case(s) saved`, "error");
       await load();
       onChanged();
     } catch (e) {
@@ -432,6 +437,19 @@ function RequirementDetail({
             {stale && !busy && tests.length > 0 && (
               <p className="mt-3 text-xs text-zinc-500">The outdated analysis is not used for generation until you re-analyse.</p>
             )}
+            {requirement.flag && !busy && (
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/[0.07] p-3.5 text-sm" role="status" data-testid="flag-banner">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+                <div className="min-w-0">
+                  <p className="font-medium text-rose-100">Flagged by the generator: {FLAG_KIND_LABELS[requirement.flag.kind]}</p>
+                  <p className="mt-0.5 text-rose-200/80">{requirement.flag.reason}</p>
+                  <p className="mt-1 text-xs text-rose-200/60">
+                    {requirement.flag.isDemo ? "Rule-based demo heuristic, not AI" : requirement.flag.model} · No test cases were generated. Edit the requirement or regenerate to override.
+                  </p>
+                </div>
+              </div>
+            )}
+            {latestRun && !busy && <RunSummary run={latestRun} />}
             {actionError && <div className="mt-4"><ErrorNotice message={actionError} /></div>}
           </>
         )}
@@ -492,6 +510,7 @@ function RequirementDetail({
                       {outdated.has(t.id) && <Badge tone="amber" title="Created before the requirement was last changed">Outdated</Badge>}
                       <TypeBadge type={t.type} />
                       <SourceBadge source={t.source} model={t.model} />
+                      <VerifiedBadge verification={t.verification} />
                       <StatusBadge status={t.status} />
                     </li>
                   ))}
@@ -502,6 +521,28 @@ function RequirementDetail({
         </div>
       </Card>
     </>
+  );
+}
+
+const STOP_LABELS: Record<AgentRun["stopReason"], string> = {
+  finished: "finished",
+  flagged: "requirement flagged",
+  max_steps: "step limit reached",
+  token_budget: "token budget reached",
+  time_budget: "time budget reached",
+  no_tool_call: "model stopped using tools",
+  error: "provider error",
+};
+
+/** Last agent run: stop reason, steps, tokens and verifier gate outcome. */
+function RunSummary({ run }: { run: AgentRun }) {
+  const ok = run.stopReason === "finished" || run.stopReason === "flagged";
+  const tokens = run.budgetTokensEstimated ? `~${run.budgetTokens.toLocaleString()} tokens (estimated)` : `${run.budgetTokens.toLocaleString()} tokens`;
+  return (
+    <p className={cx("mt-3 text-xs", ok ? "text-zinc-500" : "text-amber-300")} data-testid="run-summary">
+      Last generation run: {STOP_LABELS[run.stopReason]} · {run.steps} step(s) · {tokens} · {run.savedCount} saved,{" "}
+      {run.rejectedCount} rejected by the verifier ({run.isDemo ? "rule-based demo, not AI" : run.verifierModel}) · {Math.round(run.durationMs / 1000)} s
+    </p>
   );
 }
 

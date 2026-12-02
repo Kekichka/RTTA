@@ -1,16 +1,9 @@
 import { AIError, mapHttpStatus } from "../errors";
-import {
-  ANALYSIS_JSON_SHAPE,
-  ANALYSIS_SYSTEM,
-  GENERATION_JSON_SHAPE,
-  GENERATION_SYSTEM,
-  analysisUserPrompt,
-  generationUserPrompt,
-} from "../prompts";
+import { ANALYSIS_JSON_SHAPE, ANALYSIS_SYSTEM, analysisUserPrompt } from "../prompts";
 import { recordTrace } from "../trace";
 import type { AIProvider } from "../types";
 import { EMPTY_USAGE, fromOpenAIUsage } from "../usage";
-import { extractJson, validateAnalysis, validateGeneration } from "../validate";
+import { extractJson, validateAnalysis } from "../validate";
 
 /**
  * Provider for any service exposing the OpenAI-style `POST /chat/completions` endpoint
@@ -119,15 +112,6 @@ export class OpenAICompatibleProvider implements AIProvider {
   async analyze(req: Parameters<AIProvider["analyze"]>[0]) {
     const text = await this.complete(`${ANALYSIS_SYSTEM}\n\n${ANALYSIS_JSON_SHAPE}`, analysisUserPrompt(req), "analyze");
     return validateAnalysis(extractJson(text), req.title);
-  }
-
-  async generate(...[req, analysis]: Parameters<AIProvider["generate"]>) {
-    const text = await this.complete(
-      `${GENERATION_SYSTEM}\n\n${GENERATION_JSON_SHAPE}`,
-      generationUserPrompt(req, analysis),
-      "generate",
-    );
-    return validateGeneration(extractJson(text));
   }
 }
 

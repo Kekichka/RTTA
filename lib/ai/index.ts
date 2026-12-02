@@ -1,4 +1,5 @@
 import type { ProviderStatus } from "../domain";
+import { PROFILES, inferProfile, modelForRole } from "./models";
 import { AnthropicProvider, DEFAULT_ANTHROPIC_MODEL } from "./providers/anthropic";
 import { DemoProvider } from "./providers/demo";
 import { OpenAICompatibleProvider } from "./providers/openai-compatible";
@@ -8,22 +9,27 @@ type Env = Record<string, string | undefined>;
 
 /**
  * Selects the provider from environment variables (server-side only).
+ *   AI_PROFILE  = groq | ollama | anthropic | openai | demo (optional — see lib/ai/models.ts; supplies base URL and
+ *                 default models per role)
  *   AI_PROVIDER = anthropic | openai-compatible | demo   (optional — auto-detected from available keys)
  *   ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL, AI_MODEL, AI_TIMEOUT_MS, AI_MAX_TOKENS (OpenAI-compatible only)
  */
 export function resolveProvider(env: Env = process.env): { provider: AIProvider; note?: string } {
-  const requested = (env.AI_PROVIDER || "").trim().toLowerCase();
+  const profile = PROFILES[inferProfile(env)];
+  const explicitProfile = env.AI_PROFILE?.trim().toLowerCase() === profile.id;
+  const requested = (env.AI_PROVIDER || (explicitProfile ? profile.provider : "")).trim().toLowerCase();
   const timeout = Number(env.AI_TIMEOUT_MS) > 0 ? Number(env.AI_TIMEOUT_MS) : 90_000;
-  const model = env.AI_MODEL?.trim();
+  const model = (env.AI_MODEL || env.AI_MODEL_ANALYST || (profile.provider === "openai-compatible" ? profile.roles.analyst : ""))?.trim();
+  const baseUrl = env.OPENAI_BASE_URL || (profile.provider === "openai-compatible" ? profile.baseUrl : undefined);
 
   const anthropic = () =>
     env.ANTHROPIC_API_KEY ? new AnthropicProvider(env.ANTHROPIC_API_KEY, model || DEFAULT_ANTHROPIC_MODEL, timeout) : null;
   const openai = () =>
-    (env.OPENAI_API_KEY || env.OPENAI_BASE_URL) && model
+    (env.OPENAI_API_KEY || env.OPENAI_BASE_URL || profile.local) && model
       ? new OpenAICompatibleProvider(
           env.OPENAI_API_KEY || "not-needed",
           model,
-          env.OPENAI_BASE_URL || "https://api.openai.com/v1",
+          baseUrl || "https://api.openai.com/v1",
           timeout,
           undefined,
           undefined,
@@ -75,9 +81,11 @@ export function getProviderStatus(): ProviderStatus {
     status.endpoint = hostOf(env.ANTHROPIC_BASE_URL || "https://api.anthropic.com");
     status.keyConfigured = !!env.ANTHROPIC_API_KEY;
   } else if (provider.name === "openai-compatible") {
-    status.endpoint = hostOf(env.OPENAI_BASE_URL || "https://api.openai.com/v1");
+    status.endpoint = hostOf(env.OPENAI_BASE_URL || PROFILES[inferProfile(env)].baseUrl || "https://api.openai.com/v1");
     status.keyConfigured = !!env.OPENAI_API_KEY;
   }
+  const verifier = provider.isDemo ? "rule-based-demo-verifier" : modelForRole("verifier", env).model;
+  if (verifier) status.verifierModel = verifier;
   if (!provider.isDemo) status.timeoutMs = Number(env.AI_TIMEOUT_MS) > 0 ? Number(env.AI_TIMEOUT_MS) : 90_000;
   return status;
 }

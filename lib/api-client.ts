@@ -1,10 +1,12 @@
 "use client";
 
 import type {
+  AgentRun,
   Analysis,
   Project,
   ProviderStatus,
   Requirement,
+  RequirementFlag,
   RequirementSummary,
   TestCase,
   TestCaseCreate,
@@ -58,7 +60,8 @@ export const api = {
   deleteProject: (id: string) => request<{ ok: true }>(`/api/projects/${id}`, { method: "DELETE" }),
 
   requirements: (projectId: string) => request<RequirementSummary[]>(`/api/projects/${projectId}/requirements`),
-  requirement: (id: string) => request<{ requirement: Requirement; analysis: Analysis | null }>(`/api/requirements/${id}`),
+  requirement: (id: string) =>
+    request<{ requirement: Requirement; analysis: Analysis | null; latestRun: AgentRun | null }>(`/api/requirements/${id}`),
   createRequirement: (projectId: string, data: { title: string; description: string }) =>
     request<Requirement>(`/api/projects/${projectId}/requirements`, { method: "POST", body: body(data) }),
   updateRequirement: (id: string, data: { title?: string; description?: string }) =>
@@ -66,7 +69,7 @@ export const api = {
   deleteRequirement: (id: string) => request<{ ok: true }>(`/api/requirements/${id}`, { method: "DELETE" }),
   analyze: (id: string) => request<Analysis>(`/api/requirements/${id}/analyze`, { method: "POST" }),
   generate: (id: string) =>
-    request<{ created: TestCase[]; replaced: number; usedAnalysis: boolean }>(`/api/requirements/${id}/generate`, {
+    request<{ created: TestCase[]; replaced: number; usedAnalysis: boolean; run: AgentRun; flag: RequirementFlag | null }>(`/api/requirements/${id}/generate`, {
       method: "POST",
     }),
 

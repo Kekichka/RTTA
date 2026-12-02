@@ -70,6 +70,18 @@ const MIGRATIONS: string[] = [
   CREATE INDEX IF NOT EXISTS idx_test_cases_project ON test_cases(project_id);
   CREATE INDEX IF NOT EXISTS idx_test_cases_requirement ON test_cases(requirement_id);
   `,
+  // 2: agent loop + verifier gate
+  `
+  ALTER TABLE test_cases ADD COLUMN verification TEXT;
+  ALTER TABLE requirements ADD COLUMN flag TEXT;
+  CREATE TABLE IF NOT EXISTS agent_runs (
+    id TEXT PRIMARY KEY,
+    requirement_id TEXT NOT NULL REFERENCES requirements(id) ON DELETE CASCADE,
+    result TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_agent_runs_requirement ON agent_runs(requirement_id, created_at);
+  `,
 ];
 
 function migrate(db: DatabaseSync) {

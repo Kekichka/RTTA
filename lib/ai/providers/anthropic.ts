@@ -1,13 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
-import { AnalysisResultSchema, GenerationResultSchema } from "../../domain";
+import { AnalysisResultSchema } from "../../domain";
 import { AIError } from "../errors";
-import { ANALYSIS_SYSTEM, GENERATION_SYSTEM, analysisUserPrompt, generationUserPrompt } from "../prompts";
+import { ANALYSIS_SYSTEM, analysisUserPrompt } from "../prompts";
 import { recordTrace } from "../trace";
 import type { AIProvider } from "../types";
 import { EMPTY_USAGE, fromAnthropicUsage } from "../usage";
-import { validateAnalysis, validateGeneration } from "../validate";
+import { validateAnalysis } from "../validate";
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
 
@@ -74,9 +74,4 @@ export class AnthropicProvider implements AIProvider {
     return validateAnalysis(await this.call(ANALYSIS_SYSTEM, analysisUserPrompt(req), AnalysisResultSchema, "analyze"), req.title);
   }
 
-  async generate(...[req, analysis]: Parameters<AIProvider["generate"]>) {
-    return validateGeneration(
-      await this.call(GENERATION_SYSTEM, generationUserPrompt(req, analysis), GenerationResultSchema, "generate"),
-    );
-  }
 }

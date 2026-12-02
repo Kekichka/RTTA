@@ -108,6 +108,75 @@ export const GenerationResultSchema = z.object({
 export type GeneratedTestCase = z.infer<typeof GeneratedTestCaseSchema>;
 export type GenerationResult = z.infer<typeof GenerationResultSchema>;
 
+// ---------- Agent: verifier verdicts, requirement flags, runs ----------
+
+export const VERIFIER_ISSUE_TYPES = [
+  "invented_rule",
+  "contradicts_requirement",
+  "duplicate",
+  "not_testable",
+  "off_topic",
+] as const;
+export type VerifierIssueType = (typeof VERIFIER_ISSUE_TYPES)[number];
+
+export const VerifierIssueSchema = z.object({
+  type: z.enum(VERIFIER_ISSUE_TYPES),
+  detail: z.string().max(1000),
+});
+
+/** Verdict of the verifier gate stored with every generated test case that passed it. */
+export interface Verification {
+  verdict: "pass" | "fail";
+  model: string;
+  isDemo: boolean;
+  issues: z.infer<typeof VerifierIssueSchema>[];
+}
+
+export const FLAG_KINDS = ["not_a_requirement", "prompt_injection", "untestable"] as const;
+export type FlagKind = (typeof FLAG_KINDS)[number];
+export const FLAG_KIND_LABELS: Record<FlagKind, string> = {
+  not_a_requirement: "Not a requirement",
+  prompt_injection: "Prompt injection",
+  untestable: "Untestable",
+};
+
+export interface RequirementFlag {
+  kind: FlagKind;
+  reason: string;
+  model: string;
+  isDemo: boolean;
+  flaggedAt: string;
+}
+
+export const STOP_REASONS = ["finished", "flagged", "max_steps", "token_budget", "time_budget", "no_tool_call", "error"] as const;
+export type StopReason = (typeof STOP_REASONS)[number];
+
+/** A provider field that was not reported is stored as "не повідомлено", never 0. */
+export type ReportedNumber = number | "не повідомлено";
+
+export interface AgentRun {
+  id: string;
+  requirementId: string;
+  provider: string;
+  model: string;
+  verifierModel: string;
+  isDemo: boolean;
+  stopReason: StopReason;
+  steps: number;
+  inputTokens: ReportedNumber;
+  outputTokens: ReportedNumber;
+  /** Tokens counted against the budget; estimated from text length when the provider did not report usage. */
+  budgetTokens: number;
+  budgetTokensEstimated: boolean;
+  toolCalls: number;
+  invalidToolCalls: number;
+  savedCount: number;
+  rejectedCount: number;
+  durationMs: number;
+  error?: string;
+  createdAt: string;
+}
+
 // ---------- API input schemas ----------
 
 const trimmed = (max: number) => z.string().trim().max(max);
@@ -171,6 +240,8 @@ export interface Requirement {
   code: string;
   title: string;
   description: string;
+  /** Set by the generation agent when the text is not a testable requirement. */
+  flag: RequirementFlag | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -200,6 +271,8 @@ export interface TestCase {
   expectedResult: string;
   testData: string;
   basedOnAssumption: boolean;
+  /** Verifier gate verdict (generated cases only; null for manual cases and cases created before the gate). */
+  verification: Verification | null;
   status: TestStatus;
   source: TestSource;
   provider: string;
@@ -231,4 +304,6 @@ export interface ProviderStatus {
   /** Whether an API key is present in the server environment (the key itself is never returned). */
   keyConfigured?: boolean;
   timeoutMs?: number;
+  /** Model of the verifier gate (must differ from the generator model). */
+  verifierModel?: string;
 }

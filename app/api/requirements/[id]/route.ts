@@ -4,7 +4,7 @@ import * as repo from "@/lib/repo";
 
 export const GET = handle(async (_req, { params }: IdCtx) => {
   const { id } = await params;
-  return json({ requirement: repo.requireRequirement(id), analysis: repo.getLatestAnalysis(id) });
+  return json({ requirement: repo.requireRequirement(id), analysis: repo.getLatestAnalysis(id), latestRun: repo.getLatestAgentRun(id) });
 });
 
 export const PATCH = handle(async (req, { params }: IdCtx) => {

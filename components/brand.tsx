@@ -7,6 +7,7 @@ import {
   type TestSource,
   type TestStatus,
   type TestType,
+  type Verification,
 } from "@/lib/domain";
 import { Badge, type Tone } from "./ui";
 
@@ -52,6 +53,17 @@ export function TypeBadge({ type }: { type: TestType }) {
 const PRIORITY_TONE: Record<Priority, Tone> = { high: "rose", medium: "amber", low: "neutral" };
 export function PriorityBadge({ priority }: { priority: Priority }) {
   return <Badge tone={PRIORITY_TONE[priority]}>{priority[0].toUpperCase() + priority.slice(1)}</Badge>;
+}
+
+/** Verifier gate verdict of a generated test case (null for manual cases and cases created before the gate). */
+export function VerifiedBadge({ verification }: { verification: Verification | null }) {
+  if (!verification) return null;
+  const who = verification.isDemo ? "the rule-based demo verifier (duplicates only, not AI)" : verification.model;
+  return (
+    <Badge tone={verification.isDemo ? "neutral" : "emerald"} title={`Passed the verifier gate: ${who}`}>
+      {verification.isDemo ? "Checked · demo" : "Verified"}
+    </Badge>
+  );
 }
 
 export function SourceBadge({ source, model }: { source: TestSource; model?: string }) {

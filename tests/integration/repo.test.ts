@@ -3,9 +3,15 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { openDatabase, setDbForTests } from "@/lib/db";
+import type { GeneratedTestCase } from "@/lib/domain";
 import * as repo from "@/lib/repo";
 import { requirementFingerprint } from "@/lib/staleness";
 import { validAnalysis, validCase } from "../fixtures";
+
+const PASSED = { verdict: "pass" as const, model: "fake-verifier", isDemo: false, issues: [] };
+/** First save of a run: replaces unreviewed generated drafts (as the agent's save_test_cases does). */
+const saveGenerated = (requirementId: string, cases: GeneratedTestCase[], meta: { source: "ai" | "demo"; provider: string; model: string }) =>
+  repo.saveVerifiedTestCases(requirementId, cases.map((testCase) => ({ testCase, verification: PASSED })), meta, true);
 
 const setup = () => {
   const p = repo.createProject({ name: "Shop" });
@@ -27,7 +33,7 @@ describe("projects and requirements", () => {
   it("reports outdated analyses and generated cases after a title-only edit, but not after a no-op save", async () => {
     const { p, r } = setup();
     repo.saveAnalysis({ requirementId: r.id, provider: "x", model: "m", isDemo: false, requirementSnapshot: requirementFingerprint(r), result: validAnalysis });
-    repo.replaceGeneratedTestCases(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" });
+    saveGenerated(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" });
     await new Promise((res) => setTimeout(res, 5));
     const same = repo.updateRequirement(r.id, { title: r.title, description: r.description });
     expect(same.updatedAt).toBe(r.updatedAt);
@@ -49,7 +55,7 @@ describe("projects and requirements", () => {
   it("cascades deletion of a requirement to analyses and test cases", () => {
     const { p, r } = setup();
     repo.saveAnalysis({ requirementId: r.id, provider: "x", model: "m", isDemo: false, requirementSnapshot: r.description, result: validAnalysis });
-    repo.replaceGeneratedTestCases(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" });
+    saveGenerated(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" });
     repo.deleteRequirement(r.id);
     expect(repo.listTestCases(p.id)).toHaveLength(0);
     expect(repo.getLatestAnalysis(r.id)).toBeNull();
@@ -59,10 +65,10 @@ describe("projects and requirements", () => {
 describe("test cases", () => {
   it("stores generated cases as drafts and regeneration replaces only drafts", () => {
     const { p, r } = setup();
-    const first = repo.replaceGeneratedTestCases(r.id, [validCase("A"), validCase("B")], { source: "ai", provider: "x", model: "m" });
+    const first = saveGenerated(r.id, [validCase("A"), validCase("B")], { source: "ai", provider: "x", model: "m" });
     expect(first.created.every((c) => c.status === "draft")).toBe(true);
     repo.updateTestCase(first.created[0].id, { status: "approved" });
-    const second = repo.replaceGeneratedTestCases(r.id, [validCase("C")], { source: "ai", provider: "x", model: "m" });
+    const second = saveGenerated(r.id, [validCase("C")], { source: "ai", provider: "x", model: "m" });
     expect(second.replaced).toBe(1);
     const titles = repo.listTestCases(p.id).map((c) => `${c.code}:${c.title}:${c.status}`);
     expect(titles).toEqual(["TC-001:A:approved", "TC-003:C:draft"]);
@@ -70,7 +76,7 @@ describe("test cases", () => {
 
   it("marks content edits but not status changes as user edits", () => {
     const { r } = setup();
-    const [tc] = repo.replaceGeneratedTestCases(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" }).created;
+    const [tc] = saveGenerated(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" }).created;
     expect(repo.updateTestCase(tc.id, { status: "approved" }).edited).toBe(false);
     const edited = repo.updateTestCase(tc.id, { steps: ["New step"], priority: "low" });
     expect(edited).toMatchObject({ edited: true, steps: ["New step"], priority: "low", status: "approved" });
@@ -78,7 +84,7 @@ describe("test cases", () => {
 
   it("filters by status, type, priority and requirement", () => {
     const { p, r } = setup();
-    const created = repo.replaceGeneratedTestCases(
+    const created = saveGenerated(
       r.id,
       [validCase("A"), { ...validCase("B"), type: "negative", priority: "low" }],
       { source: "demo", provider: "demo", model: "rule-based-demo" },
@@ -94,7 +100,7 @@ describe("test cases", () => {
     const { r } = setup();
     const other = repo.createProject({ name: "Other" });
     const foreign = repo.createRequirement(other.id, { title: "F", description: "Foreign requirement" });
-    const [tc] = repo.replaceGeneratedTestCases(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" }).created;
+    const [tc] = saveGenerated(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" }).created;
     expect(() => repo.updateTestCase(tc.id, { requirementId: foreign.id })).toThrow(repo.ConflictError);
     expect(() => repo.updateTestCase(tc.id, { requirementId: "missing" })).toThrow(repo.NotFoundError);
     expect(() =>
@@ -104,7 +110,7 @@ describe("test cases", () => {
 
   it("deletes test cases", () => {
     const { p, r } = setup();
-    const [tc] = repo.replaceGeneratedTestCases(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" }).created;
+    const [tc] = saveGenerated(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" }).created;
     repo.deleteTestCase(tc.id);
     expect(repo.listTestCases(p.id)).toHaveLength(0);
     expect(() => repo.deleteTestCase(tc.id)).toThrow(repo.NotFoundError);
@@ -119,7 +125,7 @@ describe("persistence", () => {
       setDbForTests(openDatabase(file));
       const { p, r } = setup();
       repo.saveAnalysis({ requirementId: r.id, provider: "x", model: "m", isDemo: true, requirementSnapshot: r.description, result: validAnalysis });
-      const [tc] = repo.replaceGeneratedTestCases(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" }).created;
+      const [tc] = saveGenerated(r.id, [validCase("A")], { source: "ai", provider: "x", model: "m" }).created;
       repo.updateTestCase(tc.id, { status: "approved" });
       setDbForTests(undefined); // closes the connection
 

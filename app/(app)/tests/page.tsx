@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeading, RequireProject } from "@/components/app-shell";
-import { PriorityBadge, SourceBadge, StatusBadge, TypeBadge } from "@/components/brand";
+import { PriorityBadge, SourceBadge, StatusBadge, TypeBadge, VerifiedBadge } from "@/components/brand";
 import { TestCaseEditor, type EditorValues } from "@/components/tests/test-case-editor";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Select, Spinner, cx, useConfirm, useToast } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -240,6 +240,7 @@ function TestSuite({ projectId }: { projectId: string }) {
                     <TypeBadge type={tc.type} />
                     <PriorityBadge priority={tc.priority} />
                     <SourceBadge source={tc.source} model={tc.model} />
+                    <VerifiedBadge verification={tc.verification} />
                     {tc.edited && <Badge title="Modified by a reviewer after generation">Edited</Badge>}
                     <StatusBadge status={tc.status} />
                   </div>
