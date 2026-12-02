@@ -23,7 +23,7 @@ Set by the author on 2026-12-02 ([docs/decisions.md](docs/decisions.md), E1). Me
 | Flag accuracy on non-requirement / prompt-injection inputs | **100 %** | same runner on `evals/refusal-benchmark.ts` |
 | Invented rules (human-labelled) that pass the verifier gate | **0** | `tests/eval/calibration.eval.ts` on `evals/calibration-*.jsonl` |
 
-Results are recorded in `docs/evaluation/` (live runs of the agent pipeline are pending).
+Results of the live runs (2026-12-02): recall and refusal targets met, invented-rule target **missed** — see [docs/results.md](docs/results.md), [docs/limits.md](docs/limits.md) and [docs/cost.md](docs/cost.md).
 
 ## Features
 
@@ -130,7 +130,7 @@ lib/                 domain schemas, db + repository, services, coverage, export
                      agent/ (loop, tools, verifier, demo model)
 tests/               unit/, integration/, e2e/, eval/ (quality benchmark + runners)
 evals/               refusal set, verifier calibration cases/labels, agreement (Cohen's κ)
-scripts/             make-calibration-set.ts
+scripts/             calibration set, trace stats, DOCX/diagram/screenshot builders
 docs/                architecture, decisions, specs/, testing, references, coursework (Ukrainian), evaluation reports,
                      traces/, screenshots, template
 planning/            product requirements, architecture, implementation plan, research notes
@@ -147,3 +147,11 @@ planning/            product requirements, architecture, implementation plan, re
 ## Coursework
 
 Ukrainian documentation following the university template: [docs/COURSEWORK.md](docs/COURSEWORK.md).
+
+Rebuild the Word document and figures (Python 3 with `python-docx` and `Pillow`; the template is opened read-only):
+
+```bash
+python scripts/diagrams.py <tmp>/diagrams.html && node scripts/render-diagrams.mjs <tmp>/diagrams.html docs/diagrams
+python scripts/build-docx.py . "docs/Курсова_робота_RTTA_Данилюк.docx"
+node scripts/trace-stats.mjs docs/traces/*.jsonl     # token/latency figures used in docs/cost.md
+```

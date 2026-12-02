@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { AIError, mapHttpStatus } from "./errors";
 import { mapAnthropicError } from "./providers/anthropic";
-import { recordTrace } from "./trace";
+import { recordTrace, redactErrorDetail } from "./trace";
 import { EMPTY_USAGE, estimateTokens, fromAnthropicUsage, fromOpenAIUsage, type TokenUsage } from "./usage";
 
 /**
@@ -200,8 +200,12 @@ export class OpenAIChatModel implements ChatModel {
     const started = Date.now();
     let usage: TokenUsage = EMPTY_USAGE;
     let finishReason: string | null = null;
-    const trace = (status: string) =>
-      recordTrace({ operation, attempt, provider: this.provider, model: this.model, status, finishReason, latencyMs: Date.now() - started, ...usage });
+    let httpStatus: number | null = null;
+    const trace = (status: string, detail?: string) =>
+      recordTrace({
+        operation, attempt, provider: this.provider, model: this.model, status, finishReason, latencyMs: Date.now() - started, ...usage,
+        ...(status === "ok" ? {} : { httpStatus, errorDetail: redactErrorDetail(detail) }),
+      });
     try {
       let res: Response;
       try {
@@ -217,6 +221,7 @@ export class OpenAIChatModel implements ChatModel {
         throw new AIError("provider_error", `Network error: ${String(err)}`);
       }
       this.learnRateLimit(res.headers);
+      httpStatus = res.ok ? null : res.status;
       if (!res.ok) {
         const text = (await res.text().catch(() => "")).slice(0, 800);
         // Groq: the model produced a malformed tool call — recoverable by the agent loop.
@@ -253,7 +258,7 @@ export class OpenAIChatModel implements ChatModel {
       return out;
     } catch (err) {
       const e = err instanceof AIError ? err : new AIError("provider_error", String(err));
-      trace(e.code);
+      trace(e.code, e.detail ?? e.message);
       throw e;
     }
   }
@@ -293,8 +298,11 @@ export class AnthropicChatModel implements ChatModel {
     const started = Date.now();
     let usage: TokenUsage = EMPTY_USAGE;
     let finishReason: string | null = null;
-    const trace = (status: string) =>
-      recordTrace({ operation: req.operation, attempt: 1, provider: this.provider, model: this.model, status, finishReason, latencyMs: Date.now() - started, ...usage });
+    const trace = (status: string, err?: unknown, detail?: string) =>
+      recordTrace({
+        operation: req.operation, attempt: 1, provider: this.provider, model: this.model, status, finishReason, latencyMs: Date.now() - started, ...usage,
+        ...(status === "ok" ? {} : { httpStatus: typeof (err as { status?: unknown })?.status === "number" ? (err as { status: number }).status : null, errorDetail: redactErrorDetail(detail) }),
+      });
     try {
       const response = await this.client.messages.create({
         model: this.model,
@@ -317,7 +325,7 @@ export class AnthropicChatModel implements ChatModel {
       return { text, toolCalls, usage, finishReason };
     } catch (err) {
       const mapped = mapAnthropicError(err);
-      trace(mapped.code);
+      trace(mapped.code, err, mapped.detail ?? mapped.message);
       throw mapped;
     }
   }

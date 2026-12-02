@@ -3,7 +3,7 @@ import path from "node:path";
 import { expect, test } from "vitest";
 import { z } from "zod";
 import { agreement } from "@/evals/agreement";
-import { onTrace, type CallTrace } from "@/lib/ai/trace";
+import { onTrace, redactErrorDetail, type CallTrace } from "@/lib/ai/trace";
 import { resolveAgentModels } from "@/lib/agent";
 import { GeneratedTestCaseSchema, type Verification } from "@/lib/domain";
 
@@ -49,7 +49,7 @@ test("verifier calibration against human labels", async () => {
       const [verdict] = await verifier.verify({ requirement: c.requirement, cases: [c.testCase] });
       results.push({ id: c.id, human: labels.get(c.id)!, verdict });
     } catch (err) {
-      results.push({ id: c.id, human: labels.get(c.id)!, verdict: null, error: (err as { code?: string }).code ?? "error" });
+      results.push({ id: c.id, human: labels.get(c.id)!, verdict: null, error: `${(err as { code?: string }).code ?? "error"}${(err as { detail?: string }).detail ? ` — ${redactErrorDetail((err as { detail?: string }).detail)?.slice(0, 160)}` : ""}` });
     }
   }
   off();

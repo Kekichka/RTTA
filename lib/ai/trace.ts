@@ -10,7 +10,8 @@ import { NOT_REPORTED, type Reported, type TokenUsage } from "./usage";
  *   data/traces/calls.jsonl    — default for the running app (git-ignored)
  * Nothing is written under Vitest (NODE_ENV=test) unless RTTA_TRACE_FILE is set; in-process listeners
  * (used by tests and the agent loop) always receive the records.
- * Traces contain token counts, timing and ids — never API keys or prompt text.
+ * Traces contain token counts, timing and ids — never API keys or prompt text. Failed attempts also carry the
+ * HTTP status and a short, redacted excerpt of the provider's error body (errorDetail) for diagnosis.
  */
 export interface CallTrace extends TokenUsage {
   ts: string;
@@ -25,7 +26,22 @@ export interface CallTrace extends TokenUsage {
   status: string;
   finishReason: string | null;
   latencyMs: number;
+  /** HTTP status of a failed attempt (null on success or when no response was received). */
+  httpStatus?: number | null;
+  /** Failed attempts only: first 300 characters of the error, with anything key-like redacted. */
+  errorDetail?: string | null;
   costUsd: Reported;
+}
+
+/** Shortens a provider error for a trace and removes anything that looks like a credential. */
+export function redactErrorDetail(detail: string | undefined | null): string | null {
+  if (!detail) return null;
+  return detail
+    .replace(/\b(gsk|sk|sk-ant|xai|AIza)[-_A-Za-z0-9]{8,}/g, "[redacted]") // credential-like tokens
+    .replace(/(Bearer\s+)\S+/gi, "$1[redacted]")
+    .replace(/\borg_[A-Za-z0-9]+/g, "org_[redacted]") // account identifiers in provider error messages
+    .replace(/\s+/g, " ")
+    .slice(0, 300);
 }
 
 export interface TraceContext {

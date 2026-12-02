@@ -29,11 +29,11 @@ All results below were produced by actually running the commands on 2026-12-02.
 |---|---|
 | `npm run lint` | 0 errors, 0 warnings |
 | `npm run typecheck` | passed |
-| `npm test` | **7 files, 64 tests passed, 0 failed** |
+| `npm test` | **13 files, 117 tests passed, 0 failed** (2026-12-03) |
 | `npm run build` | compiled successfully, 16 routes |
-| `npx playwright test` | **3 passed, 0 failed** (workflow 11.7 s, tabs/TBD/stale/navigation 8.7 s, mobile 1.3 s) |
+| `npm run test:e2e` | **4 passed, 0 failed** (workflow, tabs/TBD/stale/navigation, mobile, agent run summary + flag banner) |
 | `AI_PROVIDER=demo npm run eval` | ran; demo baseline in `docs/evaluation/demo-baseline.md` |
-| live eval with Groq (`node --env-file=.env … vitest.eval.config.ts`) | 2 runs, 5/5 requirements each; reports in `docs/evaluation/live-groq-*.md` |
+| live eval with Groq (`node --env-file=.env … vitest.eval.config.ts`) | single-call runs 1–2 (`docs/evaluation/live-groq-run1/2-*.md`); agent-pipeline runs 3–4 and verifier calibration — summary in [results.md](results.md) |
 
 ### Coverage of the required checks
 
@@ -58,6 +58,7 @@ All results below were produced by actually running the commands on 2026-12-02.
 | Transient provider errors / rate limits | providers: one retry on HTTP 503, one retry on 429 with short `Retry-After`, no retry for long waits or 401; `max_completion_tokens` sent |
 | Echoed prompt scaffolding | validate: `<requirement>` tags / `Title:` line / repeated title removed from improved wording |
 | Missing configuration | providers: demo fallback with explanatory note, unknown provider, key without model; api: `/api/status` reports demo |
+| Agent loop, tools, verifier gate | agent-loop.test.ts (every stop reason, budgets, nudges), agent-tools.test.ts (tool errors returned to the model, verifier gate, replace drafts), verifier.test.ts (schema, retry, fail-closed), chat.test.ts (OpenAI/Anthropic tool formats, Retry-After, pacing, HTTP status + redacted error detail in traces); E2E: run summary and flag banner |
 | Duplicate / missing relationships | coverage: duplicate rows ignored, orphan cases reported; repo: missing/foreign requirement rejected |
 
 ## Quality evaluation of generated output

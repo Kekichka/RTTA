@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnthropicChatModel, OpenAIChatModel, parseDuration, resetRateStateForTests, toAnthropicMessages, type ChatMessage } from "@/lib/ai/chat";
 import { toolSpecs } from "@/lib/agent/tools";
+import { onTrace, type CallTrace } from "@/lib/ai/trace";
 
 vi.spyOn(console, "warn").mockImplementation(() => {});
 afterEach(() => resetRateStateForTests());
@@ -37,6 +38,23 @@ describe("OpenAIChatModel (tool calling)", () => {
     expect(body.messages.map((m: { role: string }) => m.role)).toEqual(["system", "user", "assistant", "tool"]);
     expect(body.messages[2].tool_calls[0]).toEqual({ id: "call_1", type: "function", function: { name: "get_requirement", arguments: "{}" } });
     expect(body.messages[3]).toEqual({ role: "tool", tool_call_id: "call_1", content: '{"code":"REQ-001"}' });
+  });
+
+  it("traces the HTTP status and a redacted error excerpt of failed attempts", async () => {
+    const traces: CallTrace[] = [];
+    const off = onTrace((t) => traces.push(t));
+    const body = '{"error":{"message":"Request too large for model in organization `org_01abcdefghij`; key gsk_ABCDEFGHIJKLMNOPQRSTUV","code":"rate_limit_exceeded"}}';
+    const m = make(vi.fn(async () => new Response(body, { status: 413 })));
+    await expect(m.chat({ system: "s", messages: conversation, operation: "agent_step" })).rejects.toMatchObject({ code: "provider_error" });
+    await make(vi.fn(async () => toolReply())).chat({ system: "s", messages: conversation, operation: "agent_step" });
+    off();
+    expect(traces[0]).toMatchObject({ status: "provider_error", httpStatus: 413 });
+    expect(traces[0].errorDetail).toContain("HTTP 413: ");
+    expect(traces[0].errorDetail).toContain("Request too large");
+    expect(traces[0].errorDetail).not.toContain("gsk_ABCDEFGH");
+    expect(traces[0].errorDetail).not.toContain("org_01abcdefghij");
+    expect(traces[1].status).toBe("ok");
+    expect(traces[1]).not.toHaveProperty("errorDetail");
   });
 
   it("uses JSON mode when asked and no tools are given", async () => {

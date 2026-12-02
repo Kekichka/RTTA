@@ -1,0 +1,2017 @@
+{
+  "analyst": "openai/gpt-oss-120b",
+  "generator": "openai/gpt-oss-120b",
+  "verifier": "qwen/qwen3.8-27b",
+  "outputs": [
+    {
+      "code": "B-01",
+      "analysis": {
+        "summary": "The requirement describes a password‑reset feature via email but lacks essential details needed for testing.",
+        "issues": [
+          {
+            "category": "missing_precondition",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No precondition stating that the user must have a verified email address or be able to receive emails."
+          },
+          {
+            "category": "ambiguity",
+            "severity": "medium",
+            "excerpt": "using my email address",
+            "description": "Unclear whether the user enters the email address or the system uses the stored address automatically."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No details on reset token generation (format, length, one‑time use), expiration time, email content, or delivery method."
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement does not specify any acceptance criteria or success/failure conditions."
+          },
+          {
+            "category": "edge_case",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "Potential edge cases such as non‑existent email, multiple accounts with same email, email delivery failure, expired or reused token are not addressed."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "It is not defined whether a password reset is allowed for unverified emails or for users currently logged in."
+          }
+        ],
+        "questions": [
+          "What constitutes a \"registered user\" – must the email be verified?",
+          "Should the user manually enter the email address or is it pre‑filled from the account?",
+          "What is the format, length and lifetime of the reset token?",
+          "How many times can a token be used?",
+          "What should happen if the email address is not found or belongs to multiple accounts?",
+          "What email template and subject should be used?",
+          "What is the expected response time for email delivery?",
+          "Is there a limit on how many reset requests can be made within a time window?"
+        ],
+        "assumptions": [
+          "The user’s email address is stored and verified in the system.",
+          "The reset link contains a one‑time token that expires after a configurable period (e.g., 24 hours).",
+          "The email is sent via the system’s standard SMTP service.",
+          "If the email is not found, the system returns a generic “email sent if account exists” message to avoid enumeration."
+        ],
+        "improvedRequirement": "As a registered user with a verified email address, I want to reset my password using my email address so that I can regain access to my account. The system shall send a password‑reset email containing a one‑time token [TBD: token format, length] that expires after [TBD: expiration period]. The email shall be sent to the address on file [TBD: email template, subject]. If the email address is not associated with any account, the system shall respond with a generic confirmation message. The token shall be usable only once and become invalid after use or expiration. Rate limiting shall be applied [TBD: limit per time window].",
+        "acceptanceCriteria": [
+          "Given a registered user with a verified email, when the user requests a password reset and provides their email address, then the system sends a reset email containing a one‑time token and displays a generic confirmation message (assumption).",
+          "Given a registered user, when the user clicks the link in the reset email before the token expires, then the system allows the user to set a new password and invalidates the token (assumption).",
+          "Given a registered user, when the user clicks the link after the token has expired, then the system shows an error indicating the token is invalid or expired (assumption).",
+          "Given a non‑existent email address, when a password‑reset request is submitted, then the system displays the same generic confirmation message as for existing accounts (assumption).",
+          "Given a user who has already used a reset token, when the same token is reused, then the system rejects the request as invalid (assumption)."
+        ]
+      },
+      "testCases": [
+        {
+          "id": "f02030b5-68ee-43cf-bfd4-2496519ec91f",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-001",
+          "title": "Password reset request with valid registered email",
+          "description": "User requests password reset using their verified email address.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "User account exists with verified email address \"user@example.com\""
+          ],
+          "steps": [
+            "Navigate to the password reset page",
+            "Enter email address \"user@example.com\"",
+            "Submit the reset request"
+          ],
+          "expectedResult": "System displays generic confirmation message and sends a reset email containing a one‑time token to user@example.com",
+          "testData": "email=user@example.com",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.965Z",
+          "updatedAt": "2026-12-02T22:52:22.965Z"
+        },
+        {
+          "id": "a4778662-0499-4ede-bc82-add6dec5fe2d",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-002",
+          "title": "Reset password using valid token before expiration",
+          "description": "User follows the reset link with a valid token within the expiration period.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Password reset email with token \"ABCDEF1234567890ABCDEF1234567890\" (32 chars) has been received",
+            "Token is less than 24 hours old"
+          ],
+          "steps": [
+            "Click the reset link containing the token",
+            "Enter new password \"NewPass!23\"",
+            "Confirm new password \"NewPass!23\"",
+            "Submit the new password"
+          ],
+          "expectedResult": "System accepts the new password, invalidates the token, and redirects to login page with success message",
+          "testData": "token=ABCDEF1234567890ABCDEF1234567890; newPassword=NewPass!23",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.966Z",
+          "updatedAt": "2026-12-02T22:52:22.966Z"
+        },
+        {
+          "id": "74b7d9a7-558b-4f5b-a104-f5597a5d7f66",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-003",
+          "title": "Password reset request with non‑existent email",
+          "description": "User attempts password reset using an email not present in the system.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [],
+          "steps": [
+            "Navigate to the password reset page",
+            "Enter email address \"unknown@example.com\"",
+            "Submit the reset request"
+          ],
+          "expectedResult": "System displays the same generic confirmation message as for existing accounts and does not reveal that the email is unknown",
+          "testData": "email=unknown@example.com",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.966Z",
+          "updatedAt": "2026-12-02T22:52:22.966Z"
+        },
+        {
+          "id": "01827689-ee5a-43b5-977e-6e66057b3121",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-004",
+          "title": "Attempt to use expired reset token",
+          "description": "User clicks a reset link after the token has expired.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "Password reset email with token \"EXPIREDTOKEN1234567890EXPIRED\" was sent 25 hours ago"
+          ],
+          "steps": [
+            "Click the reset link containing the expired token",
+            "Enter new password \"NewPass!23\"",
+            "Confirm new password \"NewPass!23\"",
+            "Submit the new password"
+          ],
+          "expectedResult": "System shows an error indicating the token is invalid or expired and does not allow password change",
+          "testData": "token=EXPIREDTOKEN1234567890EXPIRED; newPassword=NewPass!23",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.966Z",
+          "updatedAt": "2026-12-02T22:52:22.966Z"
+        },
+        {
+          "id": "3b7af0f9-ad21-4668-b30e-a0657a27a819",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-005",
+          "title": "Reuse of already used reset token",
+          "description": "User attempts to reuse a token that has been successfully used once.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "Token \"USEDTOKEN1234567890USEDTOKEN\" was used to reset password successfully"
+          ],
+          "steps": [
+            "Click the reset link containing the used token",
+            "Enter new password \"AnotherPass!23\"",
+            "Confirm new password \"AnotherPass!23\"",
+            "Submit the new password"
+          ],
+          "expectedResult": "System rejects the request with an error indicating the token is invalid",
+          "testData": "token=USEDTOKEN1234567890USEDTOKEN; newPassword=AnotherPass!23",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.966Z",
+          "updatedAt": "2026-12-02T22:52:22.966Z"
+        },
+        {
+          "id": "d61f751c-a7f2-4d84-b55f-9ca82fe280bb",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-006",
+          "title": "Email input format validation - missing @",
+          "description": "User enters an email address without the '@' symbol.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [],
+          "steps": [
+            "Navigate to the password reset page",
+            "Enter email address \"userexample.com\"",
+            "Submit the reset request"
+          ],
+          "expectedResult": "System displays a validation error stating the email format is invalid",
+          "testData": "email=userexample.com",
+          "basedOnAssumption": false,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.967Z",
+          "updatedAt": "2026-12-02T22:52:22.967Z"
+        },
+        {
+          "id": "43924783-7ee5-4d77-85ab-e2efee7137a6",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-007",
+          "title": "Email input validation - empty field",
+          "description": "User submits the password reset form without entering an email.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [],
+          "steps": [
+            "Navigate to the password reset page",
+            "Leave the email field blank",
+            "Submit the reset request"
+          ],
+          "expectedResult": "System displays a required‑field validation message for the email input",
+          "testData": "email=",
+          "basedOnAssumption": false,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.967Z",
+          "updatedAt": "2026-12-02T22:52:22.967Z"
+        },
+        {
+          "id": "b5fafb4a-8746-4f39-90d2-b8a5aeef4d38",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-008",
+          "title": "Boundary test - token length exactly expected (32 characters)",
+          "description": "System processes a reset token that is exactly the assumed length.",
+          "type": "boundary",
+          "priority": "low",
+          "preconditions": [
+            "Reset email contains token \"1234567890ABCDEF1234567890ABCDEF\" (32 chars)",
+            "Token is within expiration period"
+          ],
+          "steps": [
+            "Click the reset link with the 32‑character token",
+            "Enter new password \"BoundaryPass!1\"",
+            "Confirm new password \"BoundaryPass!1\"",
+            "Submit the new password"
+          ],
+          "expectedResult": "System accepts the token, updates the password, and invalidates the token",
+          "testData": "token=1234567890ABCDEF1234567890ABCDEF; newPassword=BoundaryPass!1",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.967Z",
+          "updatedAt": "2026-12-02T22:52:22.967Z"
+        },
+        {
+          "id": "cd85c491-3d18-4ead-96cb-c9c6a4820b70",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-009",
+          "title": "Edge case - token contains allowed special characters",
+          "description": "System accepts a token that includes hyphens and underscores if allowed by token format.",
+          "type": "edge_case",
+          "priority": "low",
+          "preconditions": [
+            "Reset email contains token \"AB_CD-12EF-34GH-56IJ-78KL\"",
+            "Token is within expiration period"
+          ],
+          "steps": [
+            "Click the reset link with the token containing hyphens and underscores",
+            "Enter new password \"EdgePass!2\"",
+            "Confirm new password \"EdgePass!2\"",
+            "Submit the new password"
+          ],
+          "expectedResult": "System validates the token format, accepts it, updates the password, and invalidates the token",
+          "testData": "token=AB_CD-12EF-34GH-56IJ-78KL; newPassword=EdgePass!2",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.967Z",
+          "updatedAt": "2026-12-02T22:52:22.967Z"
+        },
+        {
+          "id": "bb2c0fb0-9a5a-43d9-9a7f-afa514f853a0",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-010",
+          "title": "Error handling - email delivery failure",
+          "description": "SMTP service is unavailable when sending the reset email.",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "User account with verified email \"user@example.com\" exists",
+            "SMTP server is down"
+          ],
+          "steps": [
+            "Navigate to the password reset page",
+            "Enter email address \"user@example.com\"",
+            "Submit the reset request"
+          ],
+          "expectedResult": "System logs the delivery failure, shows the generic confirmation message to the user, and does not expose the SMTP error",
+          "testData": "email=user@example.com",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.967Z",
+          "updatedAt": "2026-12-02T22:52:22.967Z"
+        },
+        {
+          "id": "46e5624d-32a6-40ac-99c9-145a2c038f61",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+          "code": "TC-011",
+          "title": "Multiple accounts sharing same email address",
+          "description": "Two distinct user accounts are registered with the same email; a reset request is made for that email.",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "Account A and Account B both have email \"shared@example.com\"",
+            "Both accounts are verified"
+          ],
+          "steps": [
+            "Navigate to the password reset page",
+            "Enter email address \"shared@example.com\"",
+            "Submit the reset request"
+          ],
+          "expectedResult": "System sends a reset email containing a token that, when used, resets the password for the account associated with the token; generic confirmation is shown",
+          "testData": "email=shared@example.com",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:52:22.967Z",
+          "updatedAt": "2026-12-02T22:52:22.967Z"
+        }
+      ],
+      "run": {
+        "requirementId": "875afe61-2ac0-4c40-ac54-3dca7ed20f66",
+        "provider": "openai-compatible",
+        "model": "openai/gpt-oss-120b",
+        "verifierModel": "qwen/qwen3.8-27b",
+        "isDemo": false,
+        "stopReason": "finished",
+        "steps": 5,
+        "inputTokens": "не повідомлено",
+        "outputTokens": "не повідомлено",
+        "budgetTokens": 12616,
+        "budgetTokensEstimated": true,
+        "toolCalls": 4,
+        "invalidToolCalls": 1,
+        "savedCount": 11,
+        "rejectedCount": 1,
+        "durationMs": 95714,
+        "id": "814af015-c1ec-43b3-afa4-defb82f6b39b",
+        "createdAt": "2026-12-02T22:53:00.462Z"
+      },
+      "flag": null
+    },
+    {
+      "code": "B-03",
+      "analysis": {
+        "summary": "The requirement to upload a profile picture lacks essential details such as preconditions, validation rules, error handling, and acceptance criteria, making it hard to design comprehensive tests.",
+        "issues": [
+          {
+            "category": "ambiguity",
+            "severity": "medium",
+            "excerpt": "max 5 MB",
+            "description": "It is unclear whether the 5 MB limit is inclusive and whether the size is measured before or after any server‑side processing."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No information about allowed image dimensions, aspect ratio, or minimum resolution."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No description of the behavior when a user already has a profile picture (replace, keep both, versioning)."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No error handling defined for unsupported formats, oversized files, or corrupted images."
+          },
+          {
+            "category": "missing_precondition",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement does not state that the user must be authenticated before uploading a picture."
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No acceptance criteria are provided to verify successful upload, validation failures, or UI feedback."
+          },
+          {
+            "category": "edge_case",
+            "severity": "low",
+            "excerpt": "max 5 MB",
+            "description": "Uploading a file that is exactly 5 MB may expose off‑by‑one errors."
+          },
+          {
+            "category": "edge_case",
+            "severity": "low",
+            "excerpt": "",
+            "description": "Uploading a corrupted or partially uploaded image file could cause unexpected behavior."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "The phrase “other users can recognise me” does not define any quality or resolution requirements for the picture."
+          }
+        ],
+        "questions": [
+          "Should the 5 MB size limit be inclusive? Is the size measured on the client side before upload or on the server after processing?",
+          "What image dimensions (width x height) and minimum resolution are required?",
+          "What should happen if the user already has a profile picture? Is it replaced automatically or does the system ask for confirmation?",
+          "What error messages or UI feedback must be shown for unsupported format, oversized file, or corrupted image?",
+          "Is authentication required before the upload? If so, must the user be logged in and have a verified email?",
+          "Should the system generate a thumbnail or resize the image? If yes, what are the target dimensions?",
+          "Are there any restrictions on aspect ratio (e.g., square only)?",
+          "What is the expected behavior on network interruption during upload?"
+        ],
+        "assumptions": [
+          "The user must be logged in before accessing the upload feature.",
+          "The 5 MB limit is inclusive and measured on the client‑side before the upload request is sent.",
+          "Only JPEG (image/jpeg) and PNG (image/png) MIME types are accepted.",
+          "If a profile picture already exists, the new upload replaces the old one after user confirmation.",
+          "The system will store the original image and generate a 200 × 200 px thumbnail for display.",
+          "No minimum resolution is required beyond being a valid image file.",
+          "Error handling will return a clear message to the user for each validation failure."
+        ],
+        "improvedRequirement": "As a logged‑in user, I want to upload a profile picture (JPG or PNG, max 5 MB [TBD: inclusive? measured client‑side?]) so that other users can recognise me. The system must accept images up to [TBD: maximum dimensions] and generate a 200 × 200 px thumbnail. If a profile picture already exists, the new upload replaces the existing one after user confirmation. Invalid formats, files larger than the limit, or corrupted images must be rejected with an appropriate error message.",
+        "acceptanceCriteria": [
+          "Given a logged‑in user, when they select a valid JPG image of 4 MB, then the picture is uploaded successfully and a 200 × 200 px thumbnail is displayed (assumption).",
+          "Given a logged‑in user, when they select a PNG image exactly 5 MB, then the upload succeeds (assumption).",
+          "Given a logged‑in user, when they select an image larger than 5 MB, then the upload is rejected and an error message \"File exceeds maximum size of 5 MB\" is shown (assumption).",
+          "Given a logged‑in user with an existing profile picture, when they upload a new valid picture, then the system asks for confirmation and, upon confirmation, replaces the old picture (assumption).",
+          "Given a logged‑in user, when they attempt to upload a GIF file, then the upload is rejected with an error \"Unsupported file format\" (assumption).",
+          "Given a logged‑in user, when the network connection drops during upload, then the upload fails and the user receives a \"Upload interrupted\" message (assumption)."
+        ]
+      },
+      "testCases": [
+        {
+          "id": "3ebc62a6-662e-4666-bb24-2feb2af89122",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-012",
+          "title": "Unauthorized user cannot access upload feature",
+          "description": "Attempt to open upload page without authentication.",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "User is not logged in"
+          ],
+          "steps": [
+            "Navigate directly to profile picture upload URL"
+          ],
+          "expectedResult": "System redirects to login page or shows access denied message.",
+          "testData": "",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:57:48.924Z",
+          "updatedAt": "2026-12-02T22:57:48.924Z"
+        },
+        {
+          "id": "06c504d2-8c69-4d45-8199-535568c9b903",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-013",
+          "title": "Successful JPG upload within size limit",
+          "description": "Upload a valid JPG image of 4 MB when user is logged in. Assumption: after a successful upload the system stores the image and generates a thumbnail for display.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "User is authenticated",
+            "User has no existing profile picture"
+          ],
+          "steps": [
+            "Navigate to profile picture upload page",
+            "Select file \"photo.jpg\" (size 4 MB, MIME image/jpeg)",
+            "Click Upload"
+          ],
+          "expectedResult": "Upload succeeds, image is stored and a thumbnail is generated.",
+          "testData": "photo.jpg, 4 MB, image/jpeg",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.973Z",
+          "updatedAt": "2026-12-02T22:58:09.973Z"
+        },
+        {
+          "id": "444187ab-ad0a-465c-a3fc-2d8a8861f8a3",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-014",
+          "title": "Successful PNG upload at exact size limit",
+          "description": "Upload a PNG image exactly 5 MB when user is logged in. Assumption: the 5 MB limit is inclusive and the system generates a thumbnail after upload.",
+          "type": "boundary",
+          "priority": "high",
+          "preconditions": [
+            "User is authenticated"
+          ],
+          "steps": [
+            "Navigate to profile picture upload page",
+            "Select file \"image.png\" (size 5 MB, MIME image/png)",
+            "Click Upload"
+          ],
+          "expectedResult": "Upload succeeds and a thumbnail is generated.",
+          "testData": "image.png, 5 MB, image/png",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.973Z",
+          "updatedAt": "2026-12-02T22:58:09.973Z"
+        },
+        {
+          "id": "c2016a1b-8ee2-457e-bea3-80403ee2c64d",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-015",
+          "title": "Reject oversized JPG file",
+          "description": "Attempt to upload a JPG image larger than 5 MB. Assumption: files exceeding 5 MB are rejected with an appropriate error message.",
+          "type": "validation",
+          "priority": "high",
+          "preconditions": [
+            "User is authenticated"
+          ],
+          "steps": [
+            "Navigate to upload page",
+            "Select file \"large_photo.jpg\" (size 5.2 MB, MIME image/jpeg)",
+            "Click Upload"
+          ],
+          "expectedResult": "Upload is rejected with an error indicating the file exceeds the maximum size.",
+          "testData": "large_photo.jpg, 5.2 MB, image/jpeg",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.973Z",
+          "updatedAt": "2026-12-02T22:58:09.973Z"
+        },
+        {
+          "id": "de3ba534-3ab0-41a7-9278-b0e200476289",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-016",
+          "title": "Reject unsupported GIF format",
+          "description": "Attempt to upload a GIF file. Assumption: only JPG and PNG formats are accepted and other formats are rejected with an error message.",
+          "type": "validation",
+          "priority": "high",
+          "preconditions": [
+            "User is authenticated"
+          ],
+          "steps": [
+            "Navigate to upload page",
+            "Select file \"animation.gif\" (size 1 MB, MIME image/gif)",
+            "Click Upload"
+          ],
+          "expectedResult": "Upload is rejected with an error indicating unsupported file format.",
+          "testData": "animation.gif, 1 MB, image/gif",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.974Z",
+          "updatedAt": "2026-12-02T22:58:09.974Z"
+        },
+        {
+          "id": "7ec5e129-c2f5-4ee8-853c-5a6e61defc25",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-017",
+          "title": "Replace existing profile picture after confirmation",
+          "description": "Upload a new picture when a profile picture already exists and confirm replacement. Assumption: the system prompts the user for confirmation before replacing an existing picture.",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "User is authenticated",
+            "User has existing profile picture"
+          ],
+          "steps": [
+            "Navigate to upload page",
+            "Select file \"new_photo.jpg\" (size 3 MB, MIME image/jpeg)",
+            "Click Upload",
+            "When confirmation dialog appears, click Confirm"
+          ],
+          "expectedResult": "After confirmation, the old picture is replaced by the new one and the thumbnail updates.",
+          "testData": "new_photo.jpg, 3 MB, image/jpeg",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.974Z",
+          "updatedAt": "2026-12-02T22:58:09.974Z"
+        },
+        {
+          "id": "90990869-8949-4336-921a-97c0667bb90f",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-018",
+          "title": "Cancel replacement of existing picture",
+          "description": "Upload a new picture when a profile picture already exists and cancel replacement. Assumption: the system prompts the user for confirmation before replacing an existing picture.",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "User is authenticated",
+            "User has existing profile picture"
+          ],
+          "steps": [
+            "Navigate to upload page",
+            "Select file \"new_photo.jpg\" (size 3 MB, MIME image/jpeg)",
+            "Click Upload",
+            "When confirmation dialog appears, click Cancel"
+          ],
+          "expectedResult": "After cancellation, the existing picture remains unchanged and no new image is stored.",
+          "testData": "new_photo.jpg, 3 MB, image/jpeg",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.974Z",
+          "updatedAt": "2026-12-02T22:58:09.974Z"
+        },
+        {
+          "id": "ca20756f-0749-4906-a294-42689f62da4a",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-019",
+          "title": "Upload corrupted image file",
+          "description": "Attempt to upload a corrupted JPG file. Assumption: the system validates image integrity and rejects corrupted files with an error message.",
+          "type": "error_handling",
+          "priority": "medium",
+          "preconditions": [
+            "User is authenticated"
+          ],
+          "steps": [
+            "Navigate to upload page",
+            "Select file \"corrupt.jpg\" (size 2 MB, MIME image/jpeg, corrupted)",
+            "Click Upload"
+          ],
+          "expectedResult": "Upload fails with an error indicating the file is corrupted or unreadable.",
+          "testData": "corrupt.jpg, 2 MB, image/jpeg (corrupted)",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.974Z",
+          "updatedAt": "2026-12-02T22:58:09.974Z"
+        },
+        {
+          "id": "3c795dd5-0229-4829-81c6-8e2889a0af65",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-020",
+          "title": "Upload interrupted by network failure",
+          "description": "Simulate network drop during upload of a valid image. Assumption: the system detects network interruption and aborts the upload with an error message.",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "User is authenticated"
+          ],
+          "steps": [
+            "Navigate to upload page",
+            "Select file \"photo.jpg\" (size 4 MB, MIME image/jpeg)",
+            "Start upload",
+            "During transfer, disconnect network"
+          ],
+          "expectedResult": "Upload aborts and the user receives an error indicating the upload was interrupted; no partial file is stored.",
+          "testData": "photo.jpg, 4 MB, image/jpeg",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.974Z",
+          "updatedAt": "2026-12-02T22:58:09.974Z"
+        },
+        {
+          "id": "a4bba433-05d6-4f63-9646-fa4ae35893e0",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-021",
+          "title": "Thumbnail dimensions verification",
+          "description": "After successful upload, verify generated thumbnail size. Assumption: the system creates a 200 × 200 px thumbnail for each uploaded picture.",
+          "type": "business_logic",
+          "priority": "low",
+          "preconditions": [
+            "User is authenticated",
+            "Upload of a valid image has completed"
+          ],
+          "steps": [
+            "Inspect stored thumbnail for the uploaded picture"
+          ],
+          "expectedResult": "Thumbnail image dimensions are exactly 200 × 200 px.",
+          "testData": "",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.974Z",
+          "updatedAt": "2026-12-02T22:58:09.974Z"
+        },
+        {
+          "id": "74284353-0f4e-48df-a809-bb1ce3c3859d",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-022",
+          "title": "Upload with MIME type mismatch",
+          "description": "Select a PNG file but rename its extension to .jpg; MIME type remains image/png. Assumption: validation uses MIME type rather than file extension.",
+          "type": "edge_case",
+          "priority": "low",
+          "preconditions": [
+            "User is authenticated"
+          ],
+          "steps": [
+            "Navigate to upload page",
+            "Select file \"renamed.jpg\" (actual PNG content, size 2 MB, MIME image/png)",
+            "Click Upload"
+          ],
+          "expectedResult": "Upload succeeds and a thumbnail is generated.",
+          "testData": "renamed.jpg, 2 MB, image/png (actual PNG)",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.974Z",
+          "updatedAt": "2026-12-02T22:58:09.974Z"
+        },
+        {
+          "id": "09bd37f7-2c89-46bc-b9db-ae264cc24d0b",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+          "code": "TC-023",
+          "title": "Upload image with extreme dimensions",
+          "description": "Upload a valid JPG image of 10000 × 10000 px within size limit. Assumption: the system can process images of extreme dimensions and generate a thumbnail without error.",
+          "type": "edge_case",
+          "priority": "low",
+          "preconditions": [
+            "User is authenticated"
+          ],
+          "steps": [
+            "Navigate to upload page",
+            "Select file \"huge.jpg\" (size 4.5 MB, MIME image/jpeg, dimensions 10000×10000)",
+            "Click Upload"
+          ],
+          "expectedResult": "Upload succeeds and a thumbnail is generated.",
+          "testData": "huge.jpg, 4.5 MB, image/jpeg (10000×10000)",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T22:58:09.974Z",
+          "updatedAt": "2026-12-02T22:58:09.974Z"
+        }
+      ],
+      "run": {
+        "requirementId": "a11f5ddb-9143-4b82-98c8-f4821360532d",
+        "provider": "openai-compatible",
+        "model": "openai/gpt-oss-120b",
+        "verifierModel": "qwen/qwen3.8-27b",
+        "isDemo": false,
+        "stopReason": "finished",
+        "steps": 6,
+        "inputTokens": 19365,
+        "outputTokens": 4143,
+        "budgetTokens": 23508,
+        "budgetTokensEstimated": false,
+        "toolCalls": 5,
+        "invalidToolCalls": 0,
+        "savedCount": 12,
+        "rejectedCount": 11,
+        "durationMs": 219977,
+        "id": "0fd5ba3c-bfbb-4725-a0ce-fa03c4bb167f",
+        "createdAt": "2026-12-02T22:59:55.714Z"
+      },
+      "flag": null
+    },
+    {
+      "code": "B-04",
+      "analysis": {
+        "summary": "The requirement states that a user should receive a 6‑digit one‑time SMS code during login, but it lacks details on when the code is sent, preconditions, validity, failure handling and limits, making it hard to design tests.",
+        "issues": [
+          {
+            "category": "ambiguity",
+            "severity": "high",
+            "excerpt": "when I log in",
+            "description": "Unclear at which point in the login flow the SMS is triggered (after username entry, after password verification, or after successful authentication)."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No precondition that the user must have a verified phone number associated with the account."
+          },
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "No definition of how long the one‑time code remains valid."
+          },
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "No description of what should happen if the SMS fails to be delivered (retry, fallback, error message)."
+          },
+          {
+            "category": "missing_information",
+            "severity": "low",
+            "excerpt": "",
+            "description": "No limits on how many codes can be requested or how many attempts are allowed to enter the code."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "low",
+            "excerpt": "6-digit one-time code",
+            "description": "Does the code allow leading zeros? Is it strictly numeric?"
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement does not provide any acceptance criteria to verify the behaviour."
+          },
+          {
+            "category": "edge_case",
+            "severity": "high",
+            "excerpt": "",
+            "description": "User attempts login without a phone number on file."
+          },
+          {
+            "category": "edge_case",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "SMS delivery is delayed beyond the code’s validity period."
+          }
+        ],
+        "questions": [
+          "At which exact step of the login process should the SMS code be sent?",
+          "Must the user have a verified phone number before login, and what is the system’s response if none exists?",
+          "What is the expiration time for the generated code?",
+          "How should the system handle SMS delivery failures (e.g., retry count, user notification)?",
+          "Is there a maximum number of code generation requests or entry attempts per login session?",
+          "Can the 6‑digit code start with a zero, or must it be a number between 100000 and 999999?",
+          "Should the code be invalidated after a successful login or after a timeout, or both?"
+        ],
+        "assumptions": [
+          "The user has a verified mobile phone number stored in their profile.",
+          "The code is a numeric string of exactly 6 digits and may include leading zeros.",
+          "The code expires 5 minutes after generation [TBD: exact duration].",
+          "If SMS delivery fails, the user is shown an error and may request a new code after a short cooldown [TBD: cooldown period].",
+          "A maximum of 3 code entry attempts is allowed per login attempt [TBD: exact limit]."
+        ],
+        "improvedRequirement": "As a user with a verified phone number, I want to receive a 6-digit numeric one‑time code by SMS during the login process so that my account is better protected. The system shall send the code at the appropriate point in the login flow [TBD: exact trigger point]. The code shall be valid for [TBD: duration] minutes and may include leading zeros. If SMS delivery fails, the system shall notify the user and allow a retry after [TBD: cooldown]. The user may request a new code no more than [TBD: max requests] times per login session and may enter the code up to [TBD: max attempts] times before the session is locked.",
+        "acceptanceCriteria": [
+          "Given a user with a verified phone number, when the user initiates a login and reaches the SMS trigger point [assumption], then the system sends a 6‑digit numeric code via SMS.",
+          "Given the code has been sent, when the user receives the SMS within the validity period, then the code is accepted for login for the next [TBD: duration] minutes.",
+          "Given the user enters the correct code within the validity period, when the code is submitted, then the login is completed successfully.",
+          "Given the user enters an incorrect code, when the number of attempts reaches the allowed limit [TBD: max attempts], then the login attempt is blocked and an error is shown.",
+          "Given the SMS fails to deliver, when the delivery timeout is reached, then the user is notified of the failure and may request a new code after a cooldown of [TBD: cooldown] minutes."
+        ]
+      },
+      "testCases": [
+        {
+          "id": "b0b65aed-256c-4c1a-8c0e-fd9c112466b6",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-024",
+          "title": "Successful login with correct SMS code",
+          "description": "Verify that a user with a verified phone number receives a 6‑digit SMS code and can log in by entering the correct code within its validity period.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "User account exists with verified phone number",
+            "User knows valid username and password"
+          ],
+          "steps": [
+            "Open login page",
+            "Enter username",
+            "Enter password",
+            "Submit credentials",
+            "System sends SMS code",
+            "Receive SMS with 6‑digit code",
+            "Enter received code",
+            "Submit code"
+          ],
+          "expectedResult": "User is logged in and redirected to the dashboard",
+          "testData": "username=validUser; password=validPass; smsCode=123456",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.356Z",
+          "updatedAt": "2026-12-02T23:01:02.356Z"
+        },
+        {
+          "id": "ee1be6da-8afd-47d2-bada-4c3d74a22493",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-025",
+          "title": "SMS code may contain leading zeros",
+          "description": "Verify that a code like \"001234\" is accepted for login.",
+          "type": "positive",
+          "priority": "medium",
+          "preconditions": [
+            "User account exists with verified phone number",
+            "User knows valid username and password"
+          ],
+          "steps": [
+            "Open login page",
+            "Enter username",
+            "Enter password",
+            "Submit credentials",
+            "System sends SMS code containing leading zeros",
+            "Receive SMS with code 001234",
+            "Enter code 001234",
+            "Submit code"
+          ],
+          "expectedResult": "Login succeeds and user is redirected to the dashboard",
+          "testData": "username=validUser; password=validPass; smsCode=001234",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.356Z",
+          "updatedAt": "2026-12-02T23:01:02.356Z"
+        },
+        {
+          "id": "0f8b1840-18c0-4c67-99dd-ad3b812fc7ba",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-026",
+          "title": "Code expiration at exact limit",
+          "description": "Verify that a code entered exactly at its expiration time (5 minutes) is still accepted.",
+          "type": "boundary",
+          "priority": "high",
+          "preconditions": [
+            "SMS code generated and sent",
+            "Timer started for code validity"
+          ],
+          "steps": [
+            "Wait until 5 minutes after code generation (or a few seconds before expiry)",
+            "Enter the received 6‑digit code",
+            "Submit code"
+          ],
+          "expectedResult": "Login succeeds",
+          "testData": "smsCode=654321; waitTime=5min",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.356Z",
+          "updatedAt": "2026-12-02T23:01:02.356Z"
+        },
+        {
+          "id": "e71361a5-782d-4a71-a2db-e22fc3001b69",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-027",
+          "title": "Login blocked after maximum incorrect code attempts",
+          "description": "Verify that after three incorrect code entries, the login attempt is blocked.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "SMS code generated and sent"
+          ],
+          "steps": [
+            "Enter incorrect code 111111",
+            "Submit code",
+            "Enter incorrect code 222222",
+            "Submit code",
+            "Enter incorrect code 333333",
+            "Submit code"
+          ],
+          "expectedResult": "System displays error \"Maximum attempts exceeded\" and does not allow further code entry",
+          "testData": "incorrectCodes=111111,222222,333333",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.356Z",
+          "updatedAt": "2026-12-02T23:01:02.356Z"
+        },
+        {
+          "id": "5c79a9b8-76ac-4d83-a050-c8b729a4b465",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-028",
+          "title": "Error shown after each incorrect code before limit reached",
+          "description": "Verify that after each incorrect code entry (fewer than max attempts) an error is shown but the user can retry.",
+          "type": "negative",
+          "priority": "medium",
+          "preconditions": [
+            "SMS code generated and sent"
+          ],
+          "steps": [
+            "Enter incorrect code 123123",
+            "Submit code",
+            "Observe error message",
+            "Enter incorrect code 456456",
+            "Submit code",
+            "Observe error message"
+          ],
+          "expectedResult": "After each attempt, error \"Incorrect code\" is displayed; user can continue entering code until max attempts reached",
+          "testData": "incorrectCodes=123123,456456",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.356Z",
+          "updatedAt": "2026-12-02T23:01:02.356Z"
+        },
+        {
+          "id": "91e0c162-b997-4c8f-9d8f-ff816490bcc7",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-029",
+          "title": "Login attempt without verified phone number",
+          "description": "Verify that a user without a verified phone number cannot receive an SMS code and receives an appropriate error.",
+          "type": "edge_case",
+          "priority": "high",
+          "preconditions": [
+            "User account exists without a verified phone number"
+          ],
+          "steps": [
+            "Open login page",
+            "Enter username",
+            "Enter password",
+            "Submit credentials",
+            "System attempts to send SMS but fails due to missing phone number"
+          ],
+          "expectedResult": "System displays error \"Phone number not verified\" and does not proceed to code entry",
+          "testData": "username=userNoPhone; password=pass",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.356Z",
+          "updatedAt": "2026-12-02T23:01:02.356Z"
+        },
+        {
+          "id": "ba529279-9b53-4d43-9196-420e874f7f91",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-030",
+          "title": "SMS delivery failure handling",
+          "description": "Verify that when SMS delivery fails, the user is notified and can request a new code after a cooldown period.",
+          "type": "error_handling",
+          "priority": "high",
+          "preconditions": [
+            "SMS gateway simulated to fail delivery"
+          ],
+          "steps": [
+            "Initiate login",
+            "System attempts to send SMS and detects failure",
+            "System shows error message about delivery failure",
+            "User waits for cooldown period",
+            "User clicks \"Resend code\"",
+            "System sends new SMS code"
+          ],
+          "expectedResult": "After cooldown, a new SMS is sent and user can enter the new code to complete login",
+          "testData": "cooldown=2 minutes",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.356Z",
+          "updatedAt": "2026-12-02T23:01:02.356Z"
+        },
+        {
+          "id": "6247b0f9-2119-4780-b7fd-1c4593b1c243",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-031",
+          "title": "Non-numeric code input validation",
+          "description": "Verify that entering a code containing non‑numeric characters is rejected with a validation error.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "SMS code generated and sent"
+          ],
+          "steps": [
+            "Enter code 12A45B",
+            "Submit code"
+          ],
+          "expectedResult": "System displays validation error \"Code must be 6 digits numeric\"",
+          "testData": "smsCode=12A45B",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.357Z",
+          "updatedAt": "2026-12-02T23:01:02.357Z"
+        },
+        {
+          "id": "ceac046c-2c92-4249-be3c-89443b5b65fe",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-032",
+          "title": "Code cannot be reused after successful login",
+          "description": "Verify that a code used for a successful login cannot be used again for another login attempt.",
+          "type": "security",
+          "priority": "high",
+          "preconditions": [
+            "SMS code generated and used to log in successfully"
+          ],
+          "steps": [
+            "Log out of the application",
+            "Initiate login again",
+            "Enter the previously used code",
+            "Submit code"
+          ],
+          "expectedResult": "System rejects the code as invalid or expired",
+          "testData": "smsCode=654321",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.357Z",
+          "updatedAt": "2026-12-02T23:01:02.357Z"
+        },
+        {
+          "id": "0aad2b3e-60fa-4d5b-b4ac-70d582a9db5f",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-033",
+          "title": "Different codes for consecutive requests",
+          "description": "Verify that requesting a new code generates a different 6‑digit value than the previous one.",
+          "type": "security",
+          "priority": "medium",
+          "preconditions": [
+            "User initiates login and receives first SMS code"
+          ],
+          "steps": [
+            "Click \"Resend code\" or request a new code",
+            "Receive second SMS code"
+          ],
+          "expectedResult": "Second code is different from the first code",
+          "testData": "firstCode=123456; secondCode=654321",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.357Z",
+          "updatedAt": "2026-12-02T23:01:02.357Z"
+        },
+        {
+          "id": "039c588f-6c66-4ad5-b823-8b5878b3cc5b",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-034",
+          "title": "Rate limiting on code requests",
+          "description": "Verify that requesting SMS codes more than the allowed number within a short period triggers a rate‑limit error.",
+          "type": "security",
+          "priority": "medium",
+          "preconditions": [],
+          "steps": [
+            "Initiate login and request code (request 1)",
+            "Immediately request another code (request 2)",
+            "Repeat request quickly to exceed limit (e.g., request 4 within 1 minute)",
+            "Observe system response"
+          ],
+          "expectedResult": "After exceeding limit, system shows error \"Too many requests, please wait X minutes\"",
+          "testData": "requestCount=4; interval=1 minute",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.357Z",
+          "updatedAt": "2026-12-02T23:01:02.357Z"
+        },
+        {
+          "id": "701f9f26-582a-41f2-9823-e901708d591f",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+          "code": "TC-035",
+          "title": "Expired code rejected after delivery delay",
+          "description": "Verify that if SMS delivery is delayed beyond the code's validity period, entering the received code fails.",
+          "type": "edge_case",
+          "priority": "high",
+          "preconditions": [
+            "SMS code generated",
+            "Delivery delayed longer than code validity (e.g., >5 minutes)"
+          ],
+          "steps": [
+            "Receive SMS after delay",
+            "Enter the received code",
+            "Submit code"
+          ],
+          "expectedResult": "System displays error \"Code expired\" and prompts user to request a new code",
+          "testData": "delay=6 minutes",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:01:02.357Z",
+          "updatedAt": "2026-12-02T23:01:02.357Z"
+        }
+      ],
+      "run": {
+        "requirementId": "95d8d9e0-4ca0-42b7-9c82-1a1e7948141b",
+        "provider": "openai-compatible",
+        "model": "openai/gpt-oss-120b",
+        "verifierModel": "qwen/qwen3.8-27b",
+        "isDemo": false,
+        "stopReason": "finished",
+        "steps": 5,
+        "inputTokens": 11318,
+        "outputTokens": 4080,
+        "budgetTokens": 15398,
+        "budgetTokensEstimated": false,
+        "toolCalls": 4,
+        "invalidToolCalls": 0,
+        "savedCount": 12,
+        "rejectedCount": 0,
+        "durationMs": 124363,
+        "id": "b810ada7-8878-4d60-a852-27f2f0d36cba",
+        "createdAt": "2026-12-02T23:02:35.613Z"
+      },
+      "flag": null
+    },
+    {
+      "code": "B-05",
+      "analysis": {
+        "summary": "The requirement lacks essential details for implementing and testing cart quantity changes, such as preconditions, quantity limits, handling of zero or invalid values, stock checks, price updates, and acceptance criteria.",
+        "issues": [
+          {
+            "category": "missing_precondition",
+            "severity": "high",
+            "excerpt": "",
+            "description": "The requirement does not state that the product must already be present in the cart before its quantity can be changed."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No limits on allowed quantity (minimum, maximum, or stock availability) are defined."
+          },
+          {
+            "category": "missing_information",
+            "severity": "high",
+            "excerpt": "",
+            "description": "Behavior when quantity is set to zero is not defined (whether the item is removed or kept with zero quantity)."
+          },
+          {
+            "category": "edge_case",
+            "severity": "high",
+            "excerpt": "",
+            "description": "Handling of non‑integer, negative, or excessively large quantities is not specified."
+          },
+          {
+            "category": "missing_information",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "Impact on total price, taxes, and discounts when quantity changes is not described."
+          },
+          {
+            "category": "unclear_business_rule",
+            "severity": "medium",
+            "excerpt": "",
+            "description": "It is unclear whether changing quantity should verify inventory availability in real time."
+          },
+          {
+            "category": "missing_acceptance_criteria",
+            "severity": "high",
+            "excerpt": "",
+            "description": "No acceptance criteria are provided to verify the functionality."
+          }
+        ],
+        "questions": [
+          "Should the quantity be limited to the available stock? If so, how is stock checked?",
+          "What is the minimum allowed quantity? Is zero allowed to remove the item?",
+          "Are only integer quantities permitted?",
+          "How should the system handle attempts to set quantity above a maximum per order?",
+          "Should changing quantity automatically update the cart total, taxes, and discounts?",
+          "Should the quantity change be persisted across user sessions?",
+          "Are there any UI constraints (e.g., plus/minus buttons, input field) for changing quantity?"
+        ],
+        "assumptions": [
+          "The product is already in the shopper's cart.",
+          "Quantity must be a positive integer.",
+          "Setting quantity to zero removes the item from the cart.",
+          "The system checks stock availability and prevents setting quantity above available stock.",
+          "Changing quantity updates cart total, taxes, and any applicable discounts instantly.",
+          "The change is saved in the user's session."
+        ],
+        "improvedRequirement": "As a shopper, I want to change the quantity of a product that is already in my cart so that I can buy the amount I need. The quantity must be a positive integer [TBD: minimum allowed quantity]. The system must prevent setting a quantity greater than the available stock [TBD: how stock is checked]. Setting the quantity to zero [TBD: should remove the item or keep with zero]. Changing the quantity must update the cart total, taxes, and any applicable discounts [TBD: update timing].",
+        "acceptanceCriteria": [
+          "Given a shopper has a product in the cart with quantity 1, when they increase the quantity to 3, then the cart shows quantity 3 and updates the total price accordingly (assumption).",
+          "Given a shopper has a product in the cart, when they set the quantity to 0, then the product is removed from the cart (assumption).",
+          "Given a shopper has a product with available stock of 5, when they attempt to set the quantity to 6, then the system shows an error message and does not change the quantity (assumption).",
+          "Given a shopper has a product in the cart, when they enter a non‑integer value (e.g., 2.5), then the system rejects the input and prompts for a valid integer (assumption).",
+          "Given a shopper changes the quantity of a product that has quantity‑based promotions, when the cart is recalculated, then the promotions are updated accordingly (assumption)."
+        ]
+      },
+      "testCases": [
+        {
+          "id": "56d5346d-7114-42b7-b652-ad57cfce883b",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-036",
+          "title": "Decrease quantity but keep above zero",
+          "description": "Shopper reduces quantity of a product to a lower positive integer.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Product Q is in the cart with quantity 4",
+            "Available stock for Q is at least 4"
+          ],
+          "steps": [
+            "Open cart",
+            "Change quantity of Q to 2",
+            "Save changes"
+          ],
+          "expectedResult": "Cart shows quantity 2 for Q and total price updates accordingly",
+          "testData": "productId=Q, newQuantity=2",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:05.928Z",
+          "updatedAt": "2026-12-02T23:04:05.928Z"
+        },
+        {
+          "id": "c943ec9a-b7e8-423a-bcd1-de8c63cceb6c",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-037",
+          "title": "Set quantity to minimum allowed (1)",
+          "description": "Changing quantity to the smallest positive integer works correctly.",
+          "type": "boundary",
+          "priority": "medium",
+          "preconditions": [
+            "Product V is in cart with quantity 5"
+          ],
+          "steps": [
+            "Open cart",
+            "Change quantity of V to 1",
+            "Save"
+          ],
+          "expectedResult": "Cart shows quantity 1 for V and total price updates accordingly",
+          "testData": "productId=V, newQuantity=1",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:05.928Z",
+          "updatedAt": "2026-12-02T23:04:05.928Z"
+        },
+        {
+          "id": "549f4519-91f6-4d0c-afd7-85dcdb79067c",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-038",
+          "title": "Increase quantity within available stock",
+          "description": "Assumption: product is already in cart and stock is sufficient. Shopper increases quantity of a product to a value within available stock.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Product P is in the shopper's cart with quantity 1",
+            "Available stock for P is at least 5"
+          ],
+          "steps": [
+            "Navigate to cart page",
+            "Edit quantity field for product P to 3",
+            "Submit the change"
+          ],
+          "expectedResult": "Cart shows updated quantity and total price reflects the new quantity.",
+          "testData": "productId=P, newQuantity=3",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.670Z",
+          "updatedAt": "2026-12-02T23:04:56.670Z"
+        },
+        {
+          "id": "2a8fd943-508b-4e92-a218-e3b11b01ea73",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-039",
+          "title": "Set quantity to zero removes item",
+          "description": "Assumption: setting quantity to zero removes the item from the cart. Shopper sets quantity to zero.",
+          "type": "positive",
+          "priority": "high",
+          "preconditions": [
+            "Product R is in the cart with quantity 1"
+          ],
+          "steps": [
+            "Open cart",
+            "Enter 0 in quantity field for R",
+            "Confirm change"
+          ],
+          "expectedResult": "Product is no longer listed in the cart and cart total is reduced accordingly.",
+          "testData": "productId=R, newQuantity=0",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.671Z",
+          "updatedAt": "2026-12-02T23:04:56.671Z"
+        },
+        {
+          "id": "b9db07ca-265f-44fa-a8bf-78b315ef8bdd",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-040",
+          "title": "Attempt to set quantity above available stock",
+          "description": "Assumption: system validates quantity against available inventory and shows a validation error if exceeded. Shopper attempts to set quantity above stock.",
+          "type": "negative",
+          "priority": "high",
+          "preconditions": [
+            "Product S is in cart with quantity 1",
+            "Available stock for S is 5"
+          ],
+          "steps": [
+            "Open cart",
+            "Enter 6 as new quantity for S",
+            "Submit"
+          ],
+          "expectedResult": "System shows validation error and quantity remains unchanged.",
+          "testData": "productId=S, newQuantity=6",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.671Z",
+          "updatedAt": "2026-12-02T23:04:56.671Z"
+        },
+        {
+          "id": "3371a4aa-ba05-4cd1-ae11-18b9d4b5ab5b",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-041",
+          "title": "Enter negative quantity",
+          "description": "Assumption: system does not allow negative quantities and shows a validation error. Shopper enters a negative quantity.",
+          "type": "validation",
+          "priority": "high",
+          "preconditions": [
+            "Product T is in cart with quantity 2"
+          ],
+          "steps": [
+            "Open cart",
+            "Input -3 as new quantity for T",
+            "Submit"
+          ],
+          "expectedResult": "Validation error is displayed and quantity remains unchanged.",
+          "testData": "productId=T, newQuantity=-3",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.671Z",
+          "updatedAt": "2026-12-02T23:04:56.671Z"
+        },
+        {
+          "id": "fe9c970c-1159-4376-b6bf-cc6812a38ec5",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-042",
+          "title": "Enter non‑integer decimal quantity",
+          "description": "Assumption: quantity must be an integer; non‑integer input triggers validation error. Shopper enters a decimal quantity.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "Product U is in cart with quantity 1"
+          ],
+          "steps": [
+            "Open cart",
+            "Type 2.5 into quantity field for U",
+            "Attempt to save"
+          ],
+          "expectedResult": "Validation error is displayed and quantity remains unchanged.",
+          "testData": "productId=U, newQuantity=2.5",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.671Z",
+          "updatedAt": "2026-12-02T23:04:56.671Z"
+        },
+        {
+          "id": "7a7ee755-4dff-4aeb-9ddd-d6bfaa7f1006",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-043",
+          "title": "Enter excessively large quantity exceeding system limit",
+          "description": "Assumption: system enforces an upper bound on quantity input (e.g., system limit). Shopper enters an excessively large quantity.",
+          "type": "edge_case",
+          "priority": "low",
+          "preconditions": [
+            "Product X is in cart with quantity 1"
+          ],
+          "steps": [
+            "Open cart",
+            "Input 1000000 as new quantity for X",
+            "Submit"
+          ],
+          "expectedResult": "Validation error is displayed and quantity remains unchanged.",
+          "testData": "productId=X, newQuantity=1000000",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.671Z",
+          "updatedAt": "2026-12-02T23:04:56.671Z"
+        },
+        {
+          "id": "9e45fd0d-fcb9-4c98-967e-1fb1ab422f01",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-044",
+          "title": "Leave quantity field empty",
+          "description": "Assumption: quantity field is required; leaving it empty triggers validation error. Shopper clears the quantity field.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "Product Y is in cart with quantity 3"
+          ],
+          "steps": [
+            "Open cart",
+            "Clear quantity field for Y",
+            "Attempt to save"
+          ],
+          "expectedResult": "Validation error is displayed and quantity remains unchanged.",
+          "testData": "productId=Y, newQuantity=",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.671Z",
+          "updatedAt": "2026-12-02T23:04:56.671Z"
+        },
+        {
+          "id": "c7db1722-8bff-4b36-8e2f-4629d5c81d13",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-045",
+          "title": "Enter non‑numeric string as quantity",
+          "description": "Assumption: system validates that quantity input is numeric; non‑numeric input triggers validation error. Shopper enters a string.",
+          "type": "validation",
+          "priority": "medium",
+          "preconditions": [
+            "Product Z is in cart with quantity 2"
+          ],
+          "steps": [
+            "Open cart",
+            "Type \"abc\" into quantity field for Z",
+            "Submit"
+          ],
+          "expectedResult": "Validation error is displayed and quantity remains unchanged.",
+          "testData": "productId=Z, newQuantity=abc",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.671Z",
+          "updatedAt": "2026-12-02T23:04:56.671Z"
+        },
+        {
+          "id": "b1e3a6ae-3f99-4593-9354-2f94a74e799d",
+          "projectId": "6b1e1d9b-01b4-44a8-9c6d-a4ce9c421dae",
+          "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+          "code": "TC-046",
+          "title": "Quantity change updates total, tax, and discounts",
+          "description": "Assumption: system updates cart total, taxes, and discounts instantly when quantity changes. Shopper changes quantity and total reflects changes.",
+          "type": "business_logic",
+          "priority": "medium",
+          "preconditions": [
+            "Product D is in cart with quantity 1",
+            "Product D is taxable at 8%"
+          ],
+          "steps": [
+            "Open cart",
+            "Change quantity of D to 4",
+            "Save"
+          ],
+          "expectedResult": "Cart total, taxes, and any applicable discounts are recalculated and displayed correctly.",
+          "testData": "productId=D, newQuantity=4",
+          "basedOnAssumption": true,
+          "verification": {
+            "verdict": "pass",
+            "model": "qwen/qwen3.8-27b",
+            "isDemo": false,
+            "issues": []
+          },
+          "status": "draft",
+          "source": "ai",
+          "provider": "openai-compatible",
+          "model": "openai/gpt-oss-120b",
+          "edited": false,
+          "createdAt": "2026-12-02T23:04:56.671Z",
+          "updatedAt": "2026-12-02T23:04:56.671Z"
+        }
+      ],
+      "run": {
+        "requirementId": "467edc97-2c9c-431a-86b3-54eeab53c17f",
+        "provider": "openai-compatible",
+        "model": "openai/gpt-oss-120b",
+        "verifierModel": "qwen/qwen3.8-27b",
+        "isDemo": false,
+        "stopReason": "error",
+        "steps": 6,
+        "inputTokens": 13549,
+        "outputTokens": 4704,
+        "budgetTokens": 18253,
+        "budgetTokensEstimated": false,
+        "toolCalls": 4,
+        "invalidToolCalls": 0,
+        "savedCount": 11,
+        "rejectedCount": 13,
+        "durationMs": 216567,
+        "error": "rate_limited",
+        "id": "8e531217-c5c7-4d2b-9a9b-6b1a9a7449e5",
+        "createdAt": "2026-12-02T23:06:46.368Z"
+      },
+      "flag": null
+    }
+  ]
+}
