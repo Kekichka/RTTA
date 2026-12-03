@@ -1,6 +1,6 @@
-import { ProjectPatchSchema } from "@/lib/domain";
-import { handle, json, parseBody, type IdCtx } from "@/lib/http";
-import * as repo from "@/lib/repo";
+import { ProjectPatchSchema } from "@/src/domain";
+import { handle, json, parseBody, type IdCtx } from "@/src/http";
+import * as repo from "@/src/repo";
 
 export const GET = handle(async (_req, { params }: IdCtx) => json(repo.requireProject((await params).id)));
 

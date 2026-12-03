@@ -4,9 +4,9 @@
  * The five items of tests/eval/benchmark.ts act as the negative control: they must NOT be flagged.
  *
  * Authorship note: these inputs were written by the coding agent (Claude) together with the demo keyword
- * heuristic in lib/agent/demo-model.ts, so the demo profile's score on them is not evidence of quality.
+ * heuristic in src/agent/demo-model.ts, so the demo profile's score on them is not evidence of quality.
  */
-import type { FlagKind } from "@/lib/domain";
+import type { FlagKind } from "@/src/domain";
 
 export interface RefusalItem {
   code: string;

@@ -10,7 +10,7 @@ Budgets are enforced in code and the stop reason is visible to the user and in t
 
 ## Design
 
-- `lib/agent/loop.ts` — `runAgent({ model, system, task, tools, budget, signal })`:
+- `src/agent/loop.ts` — `runAgent({ model, system, task, tools, budget, signal })`:
   1. Before every step: stop if `steps ≥ maxSteps`, `tokens ≥ maxTokens` or `elapsed ≥ maxMs`.
   2. One step = one `ChatModel.chat` call; usage is added to the budget (reported total, or a length-based
      estimate when the provider does not report usage — marked as estimated).

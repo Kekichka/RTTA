@@ -1,6 +1,6 @@
-import { ProjectInputSchema } from "@/lib/domain";
-import { handle, json, parseBody } from "@/lib/http";
-import * as repo from "@/lib/repo";
+import { ProjectInputSchema } from "@/src/domain";
+import { handle, json, parseBody } from "@/src/http";
+import * as repo from "@/src/repo";
 
 export const GET = handle(async () => json(repo.listProjects()));
 

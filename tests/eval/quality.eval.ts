@@ -2,15 +2,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "vitest";
 import { REFUSAL_BENCHMARK } from "@/evals/refusal-benchmark";
-import { resolveProvider } from "@/lib/ai";
-import type { AIError } from "@/lib/ai/errors";
-import { onTrace, type CallTrace } from "@/lib/ai/trace";
-import { NOT_REPORTED } from "@/lib/ai/usage";
-import { resolveAgentModels } from "@/lib/agent";
-import { openDatabase, setDbForTests } from "@/lib/db";
-import { TEST_TYPES, type AgentRun, type AnalysisResult, type TestCase } from "@/lib/domain";
-import * as repo from "@/lib/repo";
-import { analyzeRequirement, generateTestCases } from "@/lib/services";
+import { resolveProvider } from "@/src/ai";
+import type { AIError } from "@/src/ai/errors";
+import { onTrace, type CallTrace } from "@/src/ai/trace";
+import { NOT_REPORTED } from "@/src/cost";
+import { resolveAgentModels } from "@/src/agent";
+import { budgetFromEnv } from "@/src/agent/loop";
+import { openDatabase, setDbForTests } from "@/src/db";
+import { TEST_TYPES, type AgentRun, type AnalysisResult, type TestCase } from "@/src/domain";
+import * as repo from "@/src/repo";
+import { analyzeRequirement, generateTestCases } from "@/src/services";
 import { BENCHMARK } from "./benchmark";
 
 /**
@@ -133,6 +134,7 @@ test("quality evaluation: benchmark + refusal set through the agent pipeline", a
     `- Analyst: ${provider.name} · ${provider.model} · ${provider.isDemo ? "**DEMO (rule-based, not AI)**" : "real LLM"}`,
     `- Generator (agent loop + tools): ${agent.generator.model}${agent.generator.isDemo ? " (**scripted demo, not AI**)" : ""}`,
     `- Verifier (gate): ${agent.verifier.model}${agent.verifier.isDemo ? " (**rule-based demo: duplicates only, not AI**)" : ""}`,
+    `- Agent budget: ${(({ maxSteps, maxTokens, maxMs }) => `${maxSteps} steps, ${maxTokens} tokens, ${maxMs / 1000} s`)(budgetFromEnv())}`,
     ...(process.env.RTTA_TRACE_FILE ? [`- Call traces: \`${path.relative(process.cwd(), process.env.RTTA_TRACE_FILE).replace(/\\/g, "/")}\``] : []),
     ``,
     `## Benchmark (scenario recall)`,
@@ -172,7 +174,7 @@ test("quality evaluation: benchmark + refusal set through the agent pipeline", a
     roleRow("generator"),
     roleRow("verifier"),
     ``,
-    `"${NOT_REPORTED}" = the provider did not report the field (never shown as 0). Cost is "${NOT_REPORTED}" while no sourced price is configured in lib/ai/models.ts.`,
+    `"${NOT_REPORTED}" = the provider did not report the field (never shown as 0). Cost is "${NOT_REPORTED}" while no sourced price is configured in src/ai/models.ts.`,
     `Matching is keyword-based (see tests/eval/benchmark.ts) and only approximates relevance.`,
   ].join("\n");
 

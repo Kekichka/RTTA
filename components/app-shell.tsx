@@ -4,8 +4,8 @@ import { ChevronDown, FolderKanban, FolderPlus, ListChecks, Network, Pencil, Plu
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { api } from "@/lib/api-client";
-import type { ProviderStatus } from "@/lib/domain";
+import { api } from "@/src/api-client";
+import type { ProviderStatus } from "@/src/domain";
 import { Logo } from "./brand";
 import { useProjects } from "./project-context";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Field, Modal, Spinner, TextArea, TextInput, cx, useConfirm, useToast } from "./ui";

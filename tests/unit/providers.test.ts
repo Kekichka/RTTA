@@ -1,10 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it, vi } from "vitest";
-import { resolveProvider } from "@/lib/ai";
-import { AIError } from "@/lib/ai/errors";
-import { AnthropicProvider } from "@/lib/ai/providers/anthropic";
-import { DemoProvider, demoAnalysis, demoTestCases } from "@/lib/ai/providers/demo";
-import { OpenAICompatibleProvider } from "@/lib/ai/providers/openai-compatible";
+import { resolveProvider } from "@/src/ai";
+import { AIError } from "@/src/ai/errors";
+import { AnthropicProvider } from "@/src/ai/providers/anthropic";
+import { DemoProvider, demoAnalysis, demoTestCases } from "@/src/ai/providers/demo";
+import { OpenAICompatibleProvider } from "@/src/ai/providers/openai-compatible";
 import { validAnalysis } from "../fixtures";
 
 const req = { code: "REQ-001", title: "Password reset", description: "As a registered user, I want to reset my password." };

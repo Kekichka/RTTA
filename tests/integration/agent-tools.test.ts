@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { runAgent } from "@/lib/agent/loop";
-import { TOOLS, executeTool, newRunState, toolSpecs, type ToolContext } from "@/lib/agent/tools";
-import type { Verifier } from "@/lib/agent/verifier";
-import * as repo from "@/lib/repo";
+import { runAgent } from "@/src/agent/loop";
+import { TOOLS, executeTool, newRunState, toolSpecs, type ToolContext } from "@/src/agent/tools";
+import type { Verifier } from "@/src/agent/verifier";
+import * as repo from "@/src/repo";
 import { fakeVerifier, reply, scriptedModel, validAnalysis, validCase } from "../fixtures";
 
 vi.spyOn(console, "warn").mockImplementation(() => {});

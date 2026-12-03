@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PRIORITIES, TEST_TYPES, TEST_TYPE_LABELS, type Priority, type RequirementSummary, type TestCase, type TestType } from "@/lib/domain";
+import { PRIORITIES, TEST_TYPES, TEST_TYPE_LABELS, type Priority, type RequirementSummary, type TestCase, type TestType } from "@/src/domain";
 import { Button, Field, Modal, Select, TextArea, TextInput } from "../ui";
 
 export interface EditorValues {

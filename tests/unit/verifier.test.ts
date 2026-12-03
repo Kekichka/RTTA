@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { AIError } from "@/lib/ai/errors";
-import { resolveAgentModels } from "@/lib/agent";
-import { DemoVerifier, LLMVerifier, parseVerdicts } from "@/lib/agent/verifier";
+import { AIError } from "@/src/ai/errors";
+import { resolveAgentModels } from "@/src/agent";
+import { DemoVerifier, LLMVerifier, parseVerdicts } from "@/src/agent/verifier";
 import { scriptedModel, validCase } from "../fixtures";
 
 const requirement = { code: "REQ-001", title: "Password reset", description: "As a user I want to reset my password." };

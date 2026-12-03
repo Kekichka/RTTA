@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, ClipboardCopy, FilePen, HelpCircle, Lightbulb, ListChecks, Quote } from "lucide-react";
-import { ISSUE_CATEGORY_LABELS, type Analysis } from "@/lib/domain";
+import { ISSUE_CATEGORY_LABELS, type Analysis } from "@/src/domain";
 import { Badge, Button, useToast } from "../ui";
 import { TbdText, countTbd } from "./tbd-text";
 

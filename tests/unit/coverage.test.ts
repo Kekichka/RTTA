@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeCoverage } from "@/lib/coverage";
+import { computeCoverage } from "@/src/coverage";
 
 const req = (id: string) => ({ id, code: id.toUpperCase(), title: `Req ${id}` });
 const tc = (id: string, requirementId: string, status: "draft" | "approved" | "rejected") => ({

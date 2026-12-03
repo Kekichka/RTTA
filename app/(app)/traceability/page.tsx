@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeading, RequireProject } from "@/components/app-shell";
 import { Badge, Card, EmptyState, ErrorNotice, Spinner, cx } from "@/components/ui";
-import { api } from "@/lib/api-client";
-import type { CoverageReport, CoverageStatus } from "@/lib/coverage";
-import { TEST_STATUS_LABELS } from "@/lib/domain";
+import { api } from "@/src/api-client";
+import type { CoverageReport, CoverageStatus } from "@/src/coverage";
+import { TEST_STATUS_LABELS } from "@/src/domain";
 
 export default function TraceabilityPage() {
   return (

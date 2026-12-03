@@ -1,8 +1,8 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AnthropicChatModel, OpenAIChatModel, parseDuration, resetRateStateForTests, toAnthropicMessages, type ChatMessage } from "@/lib/ai/chat";
-import { toolSpecs } from "@/lib/agent/tools";
-import { onTrace, type CallTrace } from "@/lib/ai/trace";
+import { AnthropicChatModel, OpenAIChatModel, parseDuration, resetRateStateForTests, toAnthropicMessages, type ChatMessage } from "@/src/ai/chat";
+import { toolSpecs } from "@/src/agent/tools";
+import { onTrace, type CallTrace } from "@/src/ai/trace";
 
 vi.spyOn(console, "warn").mockImplementation(() => {});
 afterEach(() => resetRateStateForTests());

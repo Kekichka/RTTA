@@ -8,7 +8,7 @@ import { PageHeading, RequireProject } from "@/components/app-shell";
 import { PriorityBadge, SourceBadge, StatusBadge, TypeBadge, VerifiedBadge } from "@/components/brand";
 import { TestCaseEditor, type EditorValues } from "@/components/tests/test-case-editor";
 import { Badge, Button, Card, EmptyState, ErrorNotice, Select, Spinner, cx, useConfirm, useToast } from "@/components/ui";
-import { api } from "@/lib/api-client";
+import { api } from "@/src/api-client";
 import {
   PRIORITIES,
   TEST_STATUSES,
@@ -18,7 +18,7 @@ import {
   type RequirementSummary,
   type TestCase,
   type TestStatus,
-} from "@/lib/domain";
+} from "@/src/domain";
 
 export default function TestSuitePage() {
   return (

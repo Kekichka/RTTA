@@ -65,7 +65,7 @@ export const SEVERITIES = ["high", "medium", "low"] as const;
 
 // ---------- AI output schemas ----------
 // Kept free of numeric/length constraints so they translate cleanly into JSON Schema for
-// provider-side structured output. Business limits are enforced afterwards in lib/ai/validate.ts.
+// provider-side structured output. Business limits are enforced afterwards in src/ai/validate.ts.
 
 export const AnalysisIssueSchema = z.object({
   category: z.enum(ISSUE_CATEGORIES),

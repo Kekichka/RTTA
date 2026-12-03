@@ -3,11 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import type Anthropic from "@anthropic-ai/sdk";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { inferProfile, modelForRole } from "@/lib/ai/models";
-import { AnthropicProvider } from "@/lib/ai/providers/anthropic";
-import { OpenAICompatibleProvider } from "@/lib/ai/providers/openai-compatible";
-import { onTrace, withTraceContext, type CallTrace } from "@/lib/ai/trace";
-import { NOT_REPORTED, fromAnthropicUsage, fromOpenAIUsage } from "@/lib/ai/usage";
+import { inferProfile, modelForRole } from "@/src/models";
+import { AnthropicProvider } from "@/src/ai/providers/anthropic";
+import { OpenAICompatibleProvider } from "@/src/ai/providers/openai-compatible";
+import { onTrace, withTraceContext, type CallTrace } from "@/src/ai/trace";
+import { NOT_REPORTED, fromAnthropicUsage, fromOpenAIUsage } from "@/src/cost";
 import { validAnalysis } from "../fixtures";
 
 const req = { code: "REQ-007", title: "Password reset", description: "As a registered user, I want to reset my password." };

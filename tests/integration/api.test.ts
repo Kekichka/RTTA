@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { setProviderForTests } from "@/lib/ai";
-import { setAgentModelsForTests } from "@/lib/agent";
-import { AIError } from "@/lib/ai/errors";
+import { setProviderForTests } from "@/src/ai";
+import { setAgentModelsForTests } from "@/src/agent";
+import { AIError } from "@/src/ai/errors";
 import * as projects from "@/app/api/projects/route";
 import * as projectReqs from "@/app/api/projects/[id]/requirements/route";
 import * as projectTests from "@/app/api/projects/[id]/test-cases/route";

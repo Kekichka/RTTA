@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api } from "@/lib/api-client";
-import type { Project, ProviderStatus } from "@/lib/domain";
+import { api } from "@/src/api-client";
+import type { Project, ProviderStatus } from "@/src/domain";
 
 const STORAGE_KEY = "rtta.activeProjectId";
 

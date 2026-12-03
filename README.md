@@ -9,8 +9,30 @@ and **turn them into structured, reviewable test cases**.
 
 Test generation is an **agent**: a custom loop with step/token/time budgets drives the generator model, which
 acts only through validated tools (read the requirement, list existing cases, save, flag), and every save passes an
-independent **verifier on a different model** before anything is stored. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+independent **verifier on a different model** before anything is stored. See [docs/architecture.md](docs/architecture.md)
 and the specs in [docs/specs/](docs/specs/).
+
+## Task
+
+- **Task.** RTTA turns a natural-language software requirement into reviewable test cases and flags inputs that are not testable requirements.
+- **User.** A QA engineer or student tester who receives user stories and must write a first draft of test cases for them.
+- **Input.** Requirement text (typed, or imported from `.txt`/`.md`) inside a project.
+- **Output.** Analysis (ambiguities, questions, improved wording) and structured test cases stored as "Needs review"; after human approval they appear in the traceability matrix and are exported as CSV/JSON for a test-management tool.
+
+**What it does not do (limits).**
+- *Domain:* only functional test design from text — no test execution, no automation code, no PDF/image requirements.
+- *Technical:* single-user local app on SQLite; the free-tier provider limits (8 000 tokens/min, 200 000 tokens/day for the generator) bound how many requirements one run can process ([docs/limits.md](docs/limits.md)).
+- *Ethical / legal:* output is a draft for a human, never an approved test suite; requirement text is untrusted data, never instructions; no personal or employer data in the repository or the evaluation sets.
+
+**Baseline.** Two baselines without the agent, measured on the same benchmark: a rule-based generator (demo provider, no AI) and a single LLM call without tools or verifier ([docs/results.md](docs/results.md#system-vs-baselines-same-benchmark-b-01b-05)).
+
+**Three course components and their role.**
+
+| # | Component | Role in the scenario | Code | Own number |
+|---|---|---|---|---|
+| ① | Structured output and tool calling | The generator acts only through 5 zod-validated tools (read requirement, list cases, save, flag, finish); invalid calls come back as tool errors | `src/agent/tools.ts` | tool-call validity 94 % (runs 3 and 4) |
+| ② | Custom agent loop | Drives generation step by step and stops it on the step / token / time budget | `src/agent/loop.ts` | median 3 steps (run 3); budget stop recorded in `docs/evaluation/budget-stop-demo.md` |
+| ⑤ | Verifier on a different model | Gates every save: a second model (`qwen3.8-27b`) checks each case against the requirement, fail-closed | `src/agent/verifier.ts` | κ 0.249 vs. human labels; 7 of 14 invented rules passed |
 
 ## Success criteria
 
@@ -52,7 +74,7 @@ Results of the live runs (2026-12-02): recall and refusal targets met, invented-
 Next.js 16 (App Router, route handlers) · React 19 · TypeScript · Tailwind CSS 4 · SQLite via Node's built-in
 `node:sqlite` · zod · Anthropic TypeScript SDK (structured outputs) / any OpenAI-compatible endpoint · Vitest · Playwright.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
+See [docs/architecture.md](docs/architecture.md) for details.
 
 ## Requirements
 
@@ -107,10 +129,12 @@ verifier that only detects duplicate titles (keyword heuristics flag obvious non
 ```bash
 npm test            # Vitest: unit + integration (in-memory SQLite, mocked AI providers)
 npm run test:e2e    # production build + Playwright end-to-end tests in demo mode
-npm run eval        # benchmark + refusal set through the full agent pipeline (calls the real API if configured)
-                    # with an env file: node --env-file=.env node_modules/vitest/vitest.mjs run --config vitest.eval.config.ts tests/eval/quality.eval.ts
-                    # EVAL_PAUSE_MS=30000 adds a pause between requirements for per-minute token limits
-                    # live runs write one JSON line per model call to docs/traces/
+npm run scenario          # offline end-to-end scenario via src/index.ts: requirement → analysis → agent → verified drafts → coverage
+npm run eval:demo         # offline: benchmark + refusal set through the agent with the demo provider (not AI) → evals/report.md
+npm run eval:budget-stop  # offline: same with AGENT_MAX_STEPS=2 — every run stops on the step budget
+npm run eval:live         # real model from .env (needs approval; uses the API key; EVAL_PAUSE_MS defaults to 30000)
+                          # live runs write one JSON line per model call to docs/traces/
+npm run evals:export      # rebuild evals/queries.jsonl (course-format reference set) from the benchmark files
 npm run calibrate   # verifier vs. the author's labels (refuses to run until evals/calibration-labels.jsonl is filled)
 npm run lint
 npm run typecheck
@@ -125,13 +149,15 @@ Results are documented in [docs/TESTING.md](docs/TESTING.md).
 ```
 app/                 pages (landing, (app)/workspace, (app)/tests, (app)/traceability) and api/ route handlers
 components/          UI primitives, app shell, workspace and test-suite components
-lib/                 domain schemas, db + repository, services, coverage, export,
-                     ai/ (prompts, providers, validation, chat + tool calling, model registry, tracing),
+src/                 index.ts (end-to-end entry), models.ts (model registry by role), cost.ts (tokens/cost),
+                     domain schemas, db + repository, services, coverage, export,
+                     ai/ (prompts, providers, validation, chat + tool calling, tracing),
                      agent/ (loop, tools, verifier, demo model)
 tests/               unit/, integration/, e2e/, eval/ (quality benchmark + runners)
-evals/               refusal set, verifier calibration cases/labels, agreement (Cohen's κ)
+evals/               queries.jsonl (reference set), run.ts (runner), report.md, refusal set, calibration cases/labels, κ
+data/                sample/ (synthetic requirements to import), README.md (source, licence); rtta.db is not committed
 scripts/             calibration set, trace stats, DOCX/diagram/screenshot builders
-docs/                architecture, decisions, specs/, testing, references, coursework (Ukrainian), evaluation reports,
+docs/                architecture.md, decisions, specs/, results, limits, cost, autonomy-log, coursework (Ukrainian, zapyska.pdf),
                      traces/, screenshots, template
 planning/            product requirements, architecture, implementation plan, research notes
 ```

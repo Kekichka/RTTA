@@ -1,6 +1,6 @@
 import type { ChatModel, ChatRequest, ChatResponse } from "../ai/chat";
 import { demoTestCases } from "../ai/providers/demo";
-import { EMPTY_USAGE } from "../ai/usage";
+import { EMPTY_USAGE } from "../cost";
 
 /**
  * Scripted chat model of the demo profile — rule-based, NOT AI. It drives the same agent loop and tools as a

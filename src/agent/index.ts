@@ -1,7 +1,7 @@
 import { AnthropicChatModel, OpenAIChatModel, type ChatModel } from "../ai/chat";
 import { AIError } from "../ai/errors";
 import { resolveProvider } from "../ai";
-import { modelForRole } from "../ai/models";
+import { modelForRole } from "../models";
 import { DemoChatModel } from "./demo-model";
 import { DemoVerifier, LLMVerifier, type Verifier } from "./verifier";
 

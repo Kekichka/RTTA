@@ -10,7 +10,7 @@ business rules the requirement does not state — plus duplicates and contradict
 
 ## Design
 
-- `lib/agent/verifier.ts` — `verifyCases({ requirement, cases }) → { verdicts[], model }`.
+- `src/agent/verifier.ts` — `verifyCases({ requirement, cases }) → { verdicts[], model }`.
   - **Context isolation:** a fresh conversation with its own system prompt; input is only the requirement
     (code, title, text) and the candidate cases. It never sees the generator's conversation, tool results or
     the analysis.

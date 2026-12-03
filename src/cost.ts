@@ -1,5 +1,7 @@
+import { pricingFor } from "./models";
+
 /**
- * Token accounting per model call. A provider that does not report a field gets NOT_REPORTED —
+ * Token accounting and cost per model call. A provider that does not report a field gets NOT_REPORTED —
  * never 0, so missing data cannot be mistaken for "no tokens" (e.g. cached tokens on Groq).
  */
 export const NOT_REPORTED = "не повідомлено" as const;
@@ -84,3 +86,13 @@ export function addUsage(a: TokenUsage, b: TokenUsage): TokenUsage {
 
 /** Rough token estimate (~4 characters per token) used only for pacing and as a budget fallback. */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 4);
+
+/** Cost in USD from PRICING in src/models.ts; NOT_REPORTED when no verified price or token count exists. */
+export function costUsd(model: string, u: TokenUsage): Reported {
+  const p = pricingFor(model);
+  if (!p || typeof u.outputTokens !== "number") return NOT_REPORTED;
+  if (typeof u.cachedInputTokens === "number" && typeof u.uncachedInputTokens === "number" && p.cachedInputPerMTok !== undefined)
+    return (u.uncachedInputTokens * p.inputPerMTok + u.cachedInputTokens * p.cachedInputPerMTok + u.outputTokens * p.outputPerMTok) / 1e6;
+  if (typeof u.inputTokens !== "number") return NOT_REPORTED;
+  return (u.inputTokens * p.inputPerMTok + u.outputTokens * p.outputPerMTok) / 1e6;
+}

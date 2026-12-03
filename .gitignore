@@ -5,7 +5,9 @@ build/
 coverage/
 test-results/
 playwright-report/
-data/
+data/*
+!data/sample/
+!data/README.md
 *.db
 *.db-journal
 *.db-shm
@@ -20,3 +22,6 @@ next-env.d.ts
 
 # personal Claude Code settings
 .claude/settings.local.json
+
+# Office lock files
+~$*

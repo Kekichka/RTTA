@@ -6,7 +6,7 @@ import { AIError } from "../errors";
 import { ANALYSIS_SYSTEM, analysisUserPrompt } from "../prompts";
 import { recordTrace } from "../trace";
 import type { AIProvider } from "../types";
-import { EMPTY_USAGE, fromAnthropicUsage } from "../usage";
+import { EMPTY_USAGE, fromAnthropicUsage } from "../../cost";
 import { validateAnalysis } from "../validate";
 
 export const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";

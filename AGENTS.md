@@ -12,7 +12,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 RTTA (Requirement-to-Test Agent) is a Next.js 16 + TypeScript app: requirement analysis, an agent loop that
 generates test cases through tools, a verifier gate on a different model, human review, traceability, export.
-Read `README.md` and `docs/ARCHITECTURE.md` first; feature specs live in `docs/specs/`.
+Read `README.md` and `docs/architecture.md` first; feature specs live in `docs/specs/`.
 
 ## Commands
 

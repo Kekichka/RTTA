@@ -1,5 +1,5 @@
-import { handle, json, type IdCtx } from "@/lib/http";
-import { analyzeRequirement } from "@/lib/services";
+import { handle, json, type IdCtx } from "@/src/http";
+import { analyzeRequirement } from "@/src/services";
 
 export const maxDuration = 120;
 

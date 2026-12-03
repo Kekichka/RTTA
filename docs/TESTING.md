@@ -29,7 +29,7 @@ All results below were produced by actually running the commands on 2026-12-02.
 |---|---|
 | `npm run lint` | 0 errors, 0 warnings |
 | `npm run typecheck` | passed |
-| `npm test` | **13 files, 117 tests passed, 0 failed** (2026-12-03) |
+| `npm test` | **15 files, 120 tests passed, 0 failed** (2026-12-03) |
 | `npm run build` | compiled successfully, 16 routes |
 | `npm run test:e2e` | **4 passed, 0 failed** (workflow, tabs/TBD/stale/navigation, mobile, agent run summary + flag banner) |
 | `AI_PROVIDER=demo npm run eval` | ran; demo baseline in `docs/evaluation/demo-baseline.md` |

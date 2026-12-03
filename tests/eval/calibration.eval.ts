@@ -3,9 +3,9 @@ import path from "node:path";
 import { expect, test } from "vitest";
 import { z } from "zod";
 import { agreement } from "@/evals/agreement";
-import { onTrace, redactErrorDetail, type CallTrace } from "@/lib/ai/trace";
-import { resolveAgentModels } from "@/lib/agent";
-import { GeneratedTestCaseSchema, type Verification } from "@/lib/domain";
+import { onTrace, redactErrorDetail, type CallTrace } from "@/src/ai/trace";
+import { resolveAgentModels } from "@/src/agent";
+import { GeneratedTestCaseSchema, type Verification } from "@/src/domain";
 
 /**
  * Verifier calibration (component ⑤): runs the configured verifier on the 30 real cases of

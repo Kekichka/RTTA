@@ -1,7 +1,7 @@
 import type { ChatMessage, ChatModel, ToolCall, ToolSpec } from "../ai/chat";
 import { AIError } from "../ai/errors";
 import { withTraceContext } from "../ai/trace";
-import { EMPTY_USAGE, addUsage, estimateTokens, knownTotal, type TokenUsage } from "../ai/usage";
+import { EMPTY_USAGE, addUsage, estimateTokens, knownTotal, type TokenUsage } from "../cost";
 import type { StopReason } from "../domain";
 import type { ToolOutcome } from "./tools";
 

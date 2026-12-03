@@ -10,11 +10,11 @@ output never reaches the database; it is returned to the model as a tool error s
 
 ## Design
 
-- `lib/ai/chat.ts` — provider-neutral chat interface used by the agent:
+- `src/ai/chat.ts` — provider-neutral chat interface used by the agent:
   `ChatModel.chat({ system, messages, tools, maxOutputTokens }) → { text, toolCalls[], usage, finishReason }`.
   Implemented for the OpenAI-compatible API (`tools`, `tool_choice: "auto"`), the Anthropic Messages API
   (`tools`, `tool_use` / `tool_result` blocks) and a scripted, clearly labelled demo model.
-- `lib/agent/tools.ts` — tool registry. Each tool has a name, description, zod input schema (sent to the model as
+- `src/agent/tools.ts` — tool registry. Each tool has a name, description, zod input schema (sent to the model as
   JSON Schema via `z.toJSONSchema`) and a handler that returns a JSON-serialisable result.
 
 | Tool | Kind | Input | Result |

@@ -1,8 +1,8 @@
-import type { AnalysisResult, GeneratedTestCase, Verification } from "@/lib/domain";
-import type { AIProvider } from "@/lib/ai/types";
-import type { ChatModel, ChatRequest, ChatResponse, ToolCall } from "@/lib/ai/chat";
-import type { AgentModels } from "@/lib/agent";
-import type { Verifier } from "@/lib/agent/verifier";
+import type { AnalysisResult, GeneratedTestCase, Verification } from "@/src/domain";
+import type { AIProvider } from "@/src/ai/types";
+import type { ChatModel, ChatRequest, ChatResponse, ToolCall } from "@/src/ai/chat";
+import type { AgentModels } from "@/src/agent";
+import type { Verifier } from "@/src/agent/verifier";
 
 export const validAnalysis: AnalysisResult = {
   summary: "The user can reset a password via email.",

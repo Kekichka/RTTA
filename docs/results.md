@@ -51,9 +51,31 @@ Secondary targets from the specs (`docs/specs/`):
 | One lost step | HTTP 400 `tool_use_failed` — malformed tool-call JSON; returned to the model as a tool error | Run 4: B-01 |
 | B-05 `no_tool_call` | The generator answered with text instead of calling `finish` twice after saving cases | Run 3 |
 
+## System vs. baselines (same benchmark B-01…B-05)
+
+| | Rule-based, no AI ([demo-baseline-agent.md](evaluation/demo-baseline-agent.md)) | One LLM call, no agent ([run 2](evaluation/live-groq-run2-prompt-v2.md)) | Agent + verifier ([run 3](evaluation/live-groq-run3-agent.md)) |
+|---|---|---|---|
+| Scenario recall, all | 22/30 (73 %) | 30/30 (100 %) | 29/30 (97 %) |
+| Scenario recall, held-out B-04…B-05 | 4/12 (33 %) | 12/12 (100 %) | 11/12 (92 %) |
+| Analysis topic recall | 10/15 (67 %) | 13/15 (87 %) | 14/15 (93 %) |
+| Flag accuracy on X-01…X-05 | 4/5 (heuristic) | not measured (the refusal set did not exist yet) | 5/5 |
+| Every saved case checked by a second model | no | no | yes |
+
+Conclusion: the agent does **not** beat a single LLM call on keyword recall (29/30 vs 30/30, n = 30 — the
+difference is one scenario and within noise). What it adds is the ability to refuse/flag inputs (5/5) and a
+verifier gate on every save; the gate itself is only partly reliable (κ 0.249, 7 of 14 invented rules passed).
+The rule-based baseline is labelled DEMO (not AI); B-01…B-03 were used to write its rules, so only its held-out
+score (33 %) is a fair comparison.
+
+## Budget stop (component ②)
+
+[budget-stop-demo.md](evaluation/budget-stop-demo.md): `npm run eval:budget-stop` runs the offline demo provider
+with `AGENT_MAX_STEPS=2`; every benchmark run and X-05 ends with stop reason `max_steps` after 2 steps (the report
+header records the budget). Unit tests in `tests/unit/agent-loop.test.ts` cover the step, token and time limits.
+
 ## Tests (offline)
 
-- Vitest: 117 tests in 13 files pass (unit + integration, mocked providers).
+- Vitest: 120 tests in 15 files pass (unit + integration, mocked providers).
 - Playwright E2E: 4 tests pass (production build, demo mode), including the agent run summary and the flag
   banner (`tests/e2e/workflow.spec.ts`, screenshots `docs/screenshots/14-run-summary.png`, `15-flag-banner.png`).
 - ESLint and `tsc --noEmit`: clean.

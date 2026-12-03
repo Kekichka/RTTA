@@ -1,5 +1,5 @@
-import { handle, json, type IdCtx } from "@/lib/http";
-import { generateTestCases } from "@/lib/services";
+import { handle, json, type IdCtx } from "@/src/http";
+import { generateTestCases } from "@/src/services";
 
 export const maxDuration = 120;
 

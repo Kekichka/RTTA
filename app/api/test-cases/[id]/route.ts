@@ -1,6 +1,6 @@
-import { TestCasePatchSchema } from "@/lib/domain";
-import { handle, json, parseBody, type IdCtx } from "@/lib/http";
-import * as repo from "@/lib/repo";
+import { TestCasePatchSchema } from "@/src/domain";
+import { handle, json, parseBody, type IdCtx } from "@/src/http";
+import * as repo from "@/src/repo";
 
 export const PATCH = handle(async (req, { params }: IdCtx) => {
   const patch = await parseBody(req, TestCasePatchSchema);

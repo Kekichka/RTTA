@@ -11,9 +11,9 @@ import { Badge, Button, Card, EmptyState, ErrorNotice, Spinner, cx, useConfirm, 
 import { AnalysisPanel, ImprovedSpecPanel } from "@/components/workspace/analysis-panel";
 import { TbdText } from "@/components/workspace/tbd-text";
 import { RequirementForm } from "@/components/workspace/requirement-form";
-import { api } from "@/lib/api-client";
-import { FLAG_KIND_LABELS, type AgentRun, type Analysis, type Requirement, type RequirementSummary, type TestCase } from "@/lib/domain";
-import { isAnalysisStale, outdatedGeneratedCases } from "@/lib/staleness";
+import { api } from "@/src/api-client";
+import { FLAG_KIND_LABELS, type AgentRun, type Analysis, type Requirement, type RequirementSummary, type TestCase } from "@/src/domain";
+import { isAnalysisStale, outdatedGeneratedCases } from "@/src/staleness";
 
 export default function WorkspacePage() {
   return (

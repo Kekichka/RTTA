@@ -26,7 +26,7 @@ MD = (DOCS / "COURSEWORK.md").read_text(encoding="utf-8")
 REFS = (DOCS / "REFERENCES.md").read_text(encoding="utf-8")
 
 TEXT_W_CM = 21.59 - 2 * 2.54          # Letter, 2.54 cm margins (from the template)
-MAX_IMG_H_CM = 17.5                    # leaves room for the caption on the same page
+MAX_IMG_H_CM = 11.0                    # figures take at most ~half a page (keeps the note near 20 pages)
 CLARIFY = re.compile(r"\s*\[УТОЧНИТИ[^\]]*\]")
 report = {"removed_clarify": [], "kept_clarify": [], "figures": [], "tables": [], "warnings": []}
 
@@ -275,10 +275,15 @@ while i < len(lines):
             while not lines[k].strip(): k += 1
             m = re.match(r"\*Рисунок (\d+)\.(\d+)", lines[k])
             assert m, f"mermaid block at line {i+1} has no figure caption"
-            add_image(DOCS / "diagrams" / f"fig-{m.group(1)}-{m.group(2)}.png", f"Рисунок {m.group(1)}.{m.group(2)} (діаграма)")
+            # optional "<!-- diagram: fig-X-Y -->" right above the block picks the rendered file explicitly
+            src = re.match(r"<!-- diagram: (fig-\d+-\d+) -->", lines[i - 1].strip())
+            name = src.group(1) if src else f"fig-{m.group(1)}-{m.group(2)}"
+            add_image(DOCS / "diagrams" / f"{name}.png", f"Рисунок {m.group(1)}.{m.group(2)} (діаграма)")
         else:
             code_block(block)
         i = j + 1; continue
+    if s.startswith("<!--") and s.endswith("-->"):
+        flush(); i += 1; continue
     if not s or s == "---":
         flush(); i += 1; continue
     if s.startswith("#"):

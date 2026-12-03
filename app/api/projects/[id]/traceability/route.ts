@@ -1,6 +1,6 @@
-import { computeCoverage } from "@/lib/coverage";
-import { handle, json, type IdCtx } from "@/lib/http";
-import * as repo from "@/lib/repo";
+import { computeCoverage } from "@/src/coverage";
+import { handle, json, type IdCtx } from "@/src/http";
+import * as repo from "@/src/repo";
 
 export const GET = handle(async (_req, { params }: IdCtx) => {
   const { id } = await params;

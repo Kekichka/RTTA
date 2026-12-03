@@ -2,10 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { openDatabase, setDbForTests } from "@/lib/db";
-import type { GeneratedTestCase } from "@/lib/domain";
-import * as repo from "@/lib/repo";
-import { requirementFingerprint } from "@/lib/staleness";
+import { openDatabase, setDbForTests } from "@/src/db";
+import type { GeneratedTestCase } from "@/src/domain";
+import * as repo from "@/src/repo";
+import { requirementFingerprint } from "@/src/staleness";
 import { validAnalysis, validCase } from "../fixtures";
 
 const PASSED = { verdict: "pass" as const, model: "fake-verifier", isDemo: false, issues: [] };

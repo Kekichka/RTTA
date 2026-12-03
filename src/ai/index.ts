@@ -1,5 +1,5 @@
 import type { ProviderStatus } from "../domain";
-import { PROFILES, inferProfile, modelForRole } from "./models";
+import { PROFILES, inferProfile, modelForRole } from "../models";
 import { AnthropicProvider, DEFAULT_ANTHROPIC_MODEL } from "./providers/anthropic";
 import { DemoProvider } from "./providers/demo";
 import { OpenAICompatibleProvider } from "./providers/openai-compatible";
@@ -9,7 +9,7 @@ type Env = Record<string, string | undefined>;
 
 /**
  * Selects the provider from environment variables (server-side only).
- *   AI_PROFILE  = groq | ollama | anthropic | openai | demo (optional — see lib/ai/models.ts; supplies base URL and
+ *   AI_PROFILE  = groq | ollama | anthropic | openai | demo (optional — see src/models.ts; supplies base URL and
  *                 default models per role)
  *   AI_PROVIDER = anthropic | openai-compatible | demo   (optional — auto-detected from available keys)
  *   ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENAI_BASE_URL, AI_MODEL, AI_TIMEOUT_MS, AI_MAX_TOKENS (OpenAI-compatible only)

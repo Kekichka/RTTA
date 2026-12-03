@@ -6,7 +6,7 @@ the reported values and state how many calls did not report the field. Failed at
 
 ## Price
 
-No per-model price is configured (`PRICING` in `lib/ai/models.ts` is empty, decision D16): the Groq pricing page
+No per-model price is configured (`PRICING` in `src/models.ts` is empty, decision D16): the Groq pricing page
 did not list per-model prices when checked on 2026-12-02, and all runs used the **free tier**, so no money was
 spent. **Cost in USD: не повідомлено** for every call.
 

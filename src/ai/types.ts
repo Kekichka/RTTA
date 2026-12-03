@@ -6,6 +6,6 @@ export interface AIProvider {
   readonly model: string;
   /** true for the rule-based demo generator (results are NOT produced by an AI model). */
   readonly isDemo: boolean;
-  /** Requirement analysis: one structured-output call. Test generation runs in the agent (lib/agent). */
+  /** Requirement analysis: one structured-output call. Test generation runs in the agent (src/agent). */
   analyze(req: RequirementInput): Promise<AnalysisResult>;
 }

@@ -1,6 +1,6 @@
-import { TestCaseCreateSchema } from "@/lib/domain";
-import { filterFromUrl, handle, json, parseBody, type IdCtx } from "@/lib/http";
-import * as repo from "@/lib/repo";
+import { TestCaseCreateSchema } from "@/src/domain";
+import { filterFromUrl, handle, json, parseBody, type IdCtx } from "@/src/http";
+import * as repo from "@/src/repo";
 
 export const GET = handle(async (req, { params }: IdCtx) =>
   json(repo.listTestCases((await params).id, filterFromUrl(req.url))),

@@ -1,6 +1,6 @@
-import { RequirementInputSchema } from "@/lib/domain";
-import { handle, json, parseBody, type IdCtx } from "@/lib/http";
-import * as repo from "@/lib/repo";
+import { RequirementInputSchema } from "@/src/domain";
+import { handle, json, parseBody, type IdCtx } from "@/src/http";
+import * as repo from "@/src/repo";
 
 export const GET = handle(async (_req, { params }: IdCtx) => json(repo.listRequirements((await params).id)));
 

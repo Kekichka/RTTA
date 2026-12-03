@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AIError } from "@/lib/ai/errors";
-import { MAX_TEST_CASES, extractJson, stripPromptEcho, validateAnalysis, validateGeneration } from "@/lib/ai/validate";
+import { AIError } from "@/src/ai/errors";
+import { MAX_TEST_CASES, extractJson, stripPromptEcho, validateAnalysis, validateGeneration } from "@/src/ai/validate";
 import { validAnalysis, validCase } from "../fixtures";
 
 describe("extractJson", () => {

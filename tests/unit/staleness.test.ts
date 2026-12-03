@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAnalysisStale, outdatedGeneratedCases, requirementFingerprint } from "@/lib/staleness";
+import { isAnalysisStale, outdatedGeneratedCases, requirementFingerprint } from "@/src/staleness";
 
 const req = { title: "Reset", description: "As a user I want to reset my password", updatedAt: "2026-01-01T10:00:00.000Z" };
 

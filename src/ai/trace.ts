@@ -1,8 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
-import { pricingFor } from "./models";
-import { NOT_REPORTED, type Reported, type TokenUsage } from "./usage";
+import { costUsd, type Reported, type TokenUsage } from "../cost";
 
 /**
  * One JSON line per model call attempt (successful or not). Written to:
@@ -61,15 +60,6 @@ export function withTraceContext<T>(ctx: TraceContext, fn: () => Promise<T>): Pr
 export function onTrace(listener: (t: CallTrace) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
-}
-
-export function costUsd(model: string, u: TokenUsage): Reported {
-  const p = pricingFor(model);
-  if (!p || typeof u.outputTokens !== "number") return NOT_REPORTED;
-  if (typeof u.cachedInputTokens === "number" && typeof u.uncachedInputTokens === "number" && p.cachedInputPerMTok !== undefined)
-    return (u.uncachedInputTokens * p.inputPerMTok + u.cachedInputTokens * p.cachedInputPerMTok + u.outputTokens * p.outputPerMTok) / 1e6;
-  if (typeof u.inputTokens !== "number") return NOT_REPORTED;
-  return (u.inputTokens * p.inputPerMTok + u.outputTokens * p.outputPerMTok) / 1e6;
 }
 
 export function recordTrace(entry: Omit<CallTrace, "ts" | "runId" | "requirementCode" | "role" | "step" | "costUsd"> & { role?: string }) {

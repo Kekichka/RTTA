@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CSV_COLUMNS, csvField, exportFileName, toCsv, toJsonExport } from "@/lib/export";
-import type { Project, Requirement, TestCase } from "@/lib/domain";
+import { CSV_COLUMNS, csvField, exportFileName, toCsv, toJsonExport } from "@/src/export";
+import type { Project, Requirement, TestCase } from "@/src/domain";
 
 const project: Project = { id: "p", name: "Shop / Checkout", description: "", createdAt: "", updatedAt: "" };
 const requirement: Requirement = {

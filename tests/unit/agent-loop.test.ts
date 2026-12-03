@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { ToolCall } from "@/lib/ai/chat";
-import { AIError } from "@/lib/ai/errors";
-import { budgetFromEnv, runAgent, type Budget } from "@/lib/agent/loop";
-import type { ToolOutcome } from "@/lib/agent/tools";
+import type { ToolCall } from "@/src/ai/chat";
+import { AIError } from "@/src/ai/errors";
+import { budgetFromEnv, runAgent, type Budget } from "@/src/agent/loop";
+import type { ToolOutcome } from "@/src/agent/tools";
 import { reply, scriptedModel } from "../fixtures";
 
 const ok = (terminal?: ToolOutcome["terminal"]): ToolOutcome => ({ ok: true, content: "{}", terminal });

@@ -1,6 +1,6 @@
-import { RequirementPatchSchema } from "@/lib/domain";
-import { handle, json, parseBody, type IdCtx } from "@/lib/http";
-import * as repo from "@/lib/repo";
+import { RequirementPatchSchema } from "@/src/domain";
+import { handle, json, parseBody, type IdCtx } from "@/src/http";
+import * as repo from "@/src/repo";
 
 export const GET = handle(async (_req, { params }: IdCtx) => {
   const { id } = await params;

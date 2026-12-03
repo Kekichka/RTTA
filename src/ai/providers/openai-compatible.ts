@@ -2,7 +2,7 @@ import { AIError, mapHttpStatus } from "../errors";
 import { ANALYSIS_JSON_SHAPE, ANALYSIS_SYSTEM, analysisUserPrompt } from "../prompts";
 import { recordTrace } from "../trace";
 import type { AIProvider } from "../types";
-import { EMPTY_USAGE, fromOpenAIUsage } from "../usage";
+import { EMPTY_USAGE, fromOpenAIUsage } from "../../cost";
 import { extractJson, validateAnalysis } from "../validate";
 
 /**

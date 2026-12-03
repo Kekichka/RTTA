@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { AIError, mapHttpStatus } from "./errors";
 import { mapAnthropicError } from "./providers/anthropic";
 import { recordTrace, redactErrorDetail } from "./trace";
-import { EMPTY_USAGE, estimateTokens, fromAnthropicUsage, fromOpenAIUsage, type TokenUsage } from "./usage";
+import { EMPTY_USAGE, estimateTokens, fromAnthropicUsage, fromOpenAIUsage, type TokenUsage } from "../cost";
 
 /**
  * Provider-neutral chat interface with tool calling, used by the generation agent and the verifier.

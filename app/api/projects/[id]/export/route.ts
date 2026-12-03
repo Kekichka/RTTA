@@ -1,6 +1,6 @@
-import { exportFileName, toCsv, toJsonExport } from "@/lib/export";
-import { BadRequestError, filterFromUrl, handle, type IdCtx } from "@/lib/http";
-import * as repo from "@/lib/repo";
+import { exportFileName, toCsv, toJsonExport } from "@/src/export";
+import { BadRequestError, filterFromUrl, handle, type IdCtx } from "@/src/http";
+import * as repo from "@/src/repo";
 
 export const GET = handle(async (req, { params }: IdCtx) => {
   const { id } = await params;

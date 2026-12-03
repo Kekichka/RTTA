@@ -8,7 +8,7 @@ import {
   type TestStatus,
   type TestType,
   type Verification,
-} from "@/lib/domain";
+} from "@/src/domain";
 import { Badge, type Tone } from "./ui";
 
 /** RTTA logo mark, kept identical to the original landing page. */
