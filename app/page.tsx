@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { LogoMark } from "@/components/brand";
 import {
   Shield,
   Cpu,
@@ -10,10 +11,8 @@ import {
   FileText,
   Download,
   Star,
-  PenLine,
-  Mail,
   Sparkles,
-  Loader2,
+  Network,
   AlertTriangle,
   XCircle,
   Lock,
@@ -62,19 +61,19 @@ const Navbar = () => {
           className="flex items-center gap-3 cursor-pointer"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
         >
-         <div className="w-10 h-10 bg-gradient-to-tr from-emerald-500 to-green-400 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.3)] relative">
-  <Star className="text-black w-6 h-6 fill-black" />
-
-  <PenLine
-    className="absolute text-emerald-300 w-4 h-4 rotate-[-35deg] -bottom-0.5 -right-0.5"
-    strokeWidth={3}
-  />
-</div>
+          <LogoMark />
 
           <span className="text-2xl font-black tracking-tighter text-white">
             RTTA
           </span>
         </div>
+
+        <Link
+          href="/workspace"
+          className="md:hidden px-4 py-2 bg-emerald-500 text-black rounded-full font-black text-sm"
+        >
+          Open App
+        </Link>
 
         <div className="hidden md:flex items-center gap-8 text-sm font-bold text-zinc-400 uppercase tracking-widest">
           <button
@@ -88,7 +87,7 @@ const Navbar = () => {
             onClick={() => scrollTo("coverage")}
             className="hover:text-emerald-400 transition-colors"
           >
-            QA Coverage
+            What It Checks
           </button>
 
           <button
@@ -98,12 +97,12 @@ const Navbar = () => {
             Roadmap
           </button>
 
-          <button
-            onClick={() => scrollTo("demo")}
+          <Link
+            href="/workspace"
             className="px-6 py-2.5 bg-emerald-500 text-black rounded-full hover:bg-emerald-400 transition-all font-black shadow-lg shadow-emerald-500/20"
           >
-            Try the Agent
-          </button>
+            Open App
+          </Link>
         </div>
       </div>
     </nav>
@@ -112,37 +111,28 @@ const Navbar = () => {
 
 // --- Main Landing Page ---
 export default function LandingPage() {
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-
-  const triggerAnalysis = () => {
-    setIsAnalyzing(true);
-
-    setTimeout(() => {
-      setIsAnalyzing(false);
-    }, 3000);
-  };
-
   const roadmapPhases = [
     {
-      title: "Phase 1: MVP",
+      title: "Available now",
       text: "text-emerald-400",
       items: [
-        "AI Core Logic",
-        "Test Case Generation",
-        "CSV Export",
+        "AI requirement analysis",
+        "Test case generation & review",
+        "Traceability matrix",
+        "CSV / JSON export",
       ],
     },
     {
-      title: "Phase 2: Growth",
+      title: "Planned",
       text: "text-cyan-400",
       items: [
         "Jira Integration",
         "TestRail Sync",
-        "Custom Prompts",
+        "Multi-user workspaces",
       ],
     },
     {
-      title: "Phase 3: Future",
+      title: "Ideas",
       text: "text-violet-400",
       items: [
         "Visual Figma Analysis",
@@ -157,7 +147,6 @@ export default function LandingPage() {
       icon: CheckCircle2,
       title: "Positive Scenarios",
       description: "Main successful user flows",
-      count: "12",
       iconStyle: "text-emerald-400",
       bgStyle: "bg-emerald-500/10",
       borderStyle: "border-emerald-500/20",
@@ -166,7 +155,6 @@ export default function LandingPage() {
       icon: AlertTriangle,
       title: "Edge Cases",
       description: "Boundary conditions & unusual inputs",
-      count: "8",
       iconStyle: "text-yellow-400",
       bgStyle: "bg-yellow-500/10",
       borderStyle: "border-yellow-500/20",
@@ -175,7 +163,6 @@ export default function LandingPage() {
       icon: XCircle,
       title: "Negative Scenarios",
       description: "Invalid actions & failures",
-      count: "6",
       iconStyle: "text-red-400",
       bgStyle: "bg-red-500/10",
       borderStyle: "border-red-500/20",
@@ -184,7 +171,6 @@ export default function LandingPage() {
       icon: Lock,
       title: "Permissions",
       description: "Access & authorization checks",
-      count: "4",
       iconStyle: "text-blue-400",
       bgStyle: "bg-blue-500/10",
       borderStyle: "border-blue-500/20",
@@ -193,16 +179,14 @@ export default function LandingPage() {
       icon: GitBranch,
       title: "Business Logic",
       description: "Rules, conditions & dependencies",
-      count: "7",
       iconStyle: "text-violet-400",
       bgStyle: "bg-violet-500/10",
       borderStyle: "border-violet-500/20",
     },
     {
       icon: Search,
-      title: "Missing Requirements",
-      description: "Ambiguous or incomplete requirements",
-      count: "3",
+      title: "Requirement Gaps",
+      description: "Ambiguity, missing data & open questions",
       iconStyle: "text-orange-400",
       bgStyle: "bg-orange-500/10",
       borderStyle: "border-orange-500/20",
@@ -235,24 +219,18 @@ export default function LandingPage() {
           </h1>
 
           <p className="max-w-3xl mx-auto text-zinc-400 text-lg md:text-xl mb-10 font-medium leading-relaxed">
-            The first AI Agent that analyzes User Stories and creates full
-            test suites in seconds.
+            An AI agent that reviews user stories for ambiguity and gaps, drafts
+            structured test cases, and keeps you in control of the final test suite.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <button
-              onClick={() => {
-                document
-                  .getElementById("demo")
-                  ?.scrollIntoView({ behavior: "smooth" });
-
-                triggerAnalysis();
-              }}
+            <Link
+              href="/workspace"
               className="px-9 py-5 bg-emerald-500 text-black rounded-2xl font-black text-lg hover:bg-emerald-400 transition-all shadow-[0_0_40px_rgba(16,185,129,0.35)] flex items-center gap-3"
             >
-              Generate Test Suite
+              Open Workspace
               <ArrowRight className="w-6 h-6" />
-            </button>
+            </Link>
 
             <button
               onClick={() =>
@@ -268,59 +246,35 @@ export default function LandingPage() {
         </motion.div>
       </section>
 
-      {/* Demo */}
+      {/* Example */}
       <section id="demo" className="py-24 px-6 relative">
         <div className="max-w-7xl mx-auto">
           <div className="bg-[#050a05] rounded-[3rem] border border-emerald-500/20 p-7 md:p-12 relative overflow-hidden shadow-2xl">
-            {isAnalyzing && (
-              <motion.div
-                initial={{ top: 0 }}
-                animate={{ top: "100%" }}
-                transition={{
-                  duration: 1.5,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-                className="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_20px_rgba(52,211,153,1)] z-20"
-              />
-            )}
-
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
               <div className="space-y-6">
                 <h2 className="text-4xl md:text-5xl font-black text-white leading-none">
-                  Interactive
+                  From story
                   <br />
-
-                  <span className="text-emerald-500">
-                    Analysis
-                  </span>
+                  <span className="text-emerald-500">to test suite</span>
                 </h2>
 
                 <div className="p-7 bg-black/40 rounded-2xl border border-white/5">
                   <p className="text-emerald-400 font-mono text-sm mb-3 tracking-tighter uppercase font-black">
-                    Requirement.txt
+                    REQ-001
                   </p>
-
                   <p className="text-zinc-300 text-base md:text-lg italic leading-relaxed">
-                    "As a premium subscriber, I want to download invoices so
-                    that I can manage my accounting manually..."
+                    &ldquo;As a registered user, I want to reset my password using my
+                    email address so that I can regain access to my account.&rdquo;
                   </p>
                 </div>
 
-                <button
-                  onClick={triggerAnalysis}
+                <Link
+                  href="/workspace"
                   className="w-full py-5 bg-emerald-500 text-black rounded-2xl font-black text-lg hover:bg-emerald-400 flex items-center justify-center gap-3 transition-all"
                 >
-                  {isAnalyzing ? (
-                    <Loader2 className="animate-spin w-5 h-5" />
-                  ) : (
-                    <Sparkles className="w-5 h-5" />
-                  )}
-
-                  {isAnalyzing
-                    ? "Analyzing Business Logic..."
-                    : "Re-Scan Requirement"}
-                </button>
+                  <Sparkles className="w-5 h-5" />
+                  Try it with your own requirement
+                </Link>
               </div>
 
               <div className="bg-zinc-900/80 rounded-[2.5rem] border border-white/10 overflow-hidden shadow-inner">
@@ -330,63 +284,40 @@ export default function LandingPage() {
                     <div className="w-3 h-3 rounded-full bg-yellow-500/50" />
                     <div className="w-3 h-3 rounded-full bg-green-500/50" />
                   </div>
-
+                  <span className="text-[10px] uppercase tracking-[0.2em] font-black text-zinc-500">
+                    Illustrative example
+                  </span>
                 </div>
 
                 <div className="p-7 space-y-3">
-                  <AnimatePresence mode="wait">
-                    {isAnalyzing ? (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="space-y-3"
+                  <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl text-sm text-amber-200">
+                    <span className="font-black">Question:</span> How long is the reset link valid, and can it be used twice?
+                  </div>
+                  {[
+                    { t: "TC-001 Reset with a registered email", k: "Positive", c: "emerald" },
+                    { t: "TC-002 Reset with an unregistered email", k: "Negative", c: "red" },
+                    { t: "TC-003 Reset link used after expiry", k: "Edge case", c: "blue" },
+                  ].map((row) => (
+                    <div
+                      key={row.t}
+                      className={`flex justify-between gap-3 p-4 rounded-xl border ${
+                        row.c === "emerald"
+                          ? "bg-emerald-500/10 border-emerald-500/20"
+                          : row.c === "red"
+                            ? "bg-red-500/10 border-red-500/20"
+                            : "bg-blue-500/10 border-blue-500/20"
+                      }`}
+                    >
+                      <span className="font-bold text-white">{row.t}</span>
+                      <span
+                        className={`font-black shrink-0 ${
+                          row.c === "emerald" ? "text-emerald-400" : row.c === "red" ? "text-red-400" : "text-blue-400"
+                        }`}
                       >
-                        {[1, 2, 3, 4].map((i) => (
-                          <div
-                            key={i}
-                            className="h-11 bg-white/5 rounded-xl animate-pulse"
-                          />
-                        ))}
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        className="space-y-3"
-                      >
-                        <div className="flex justify-between p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
-                          <span className="font-bold text-white">
-                            TC-001 Verify Invoice PDF
-                          </span>
-
-                          <span className="text-emerald-400 font-black">
-                            Positive
-                          </span>
-                        </div>
-
-                        <div className="flex justify-between p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
-                          <span className="font-bold text-white">
-                            TC-002 Download without Access
-                          </span>
-
-                          <span className="text-red-400 font-black">
-                            Negative
-                          </span>
-                        </div>
-
-                        <div className="flex justify-between p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl">
-                          <span className="font-bold text-white">
-                            TC-003 Large File Timeout
-                          </span>
-
-                          <span className="text-blue-400 font-black">
-                            Edge
-                          </span>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                        {row.k}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
@@ -405,16 +336,16 @@ export default function LandingPage() {
             className="text-center max-w-3xl mx-auto mb-16"
           >
             <span className="text-emerald-400 text-xs font-black uppercase tracking-[0.3em]">
-              AI QA Coverage
+              What the Agent checks
             </span>
 
             <h2 className="text-4xl md:text-6xl font-black text-white mt-4 mb-6 tracking-tighter">
-              See what the Agent{" "}
-              <span className="text-emerald-500">finds.</span>
+              One requirement,{" "}
+              <span className="text-emerald-500">many angles.</span>
             </h2>
 
             <p className="text-zinc-400 text-lg leading-relaxed">
-              RTTA doesn't just generate test cases. It analyzes the
+              RTTA doesn&apos;t just generate test cases. It analyzes the
               requirement from multiple QA perspectives to uncover scenarios
               that are easy to miss.
             </p>
@@ -442,8 +373,8 @@ export default function LandingPage() {
 
               <div className="p-6 md:p-7 bg-black/40 rounded-2xl border border-white/5">
                 <p className="text-zinc-200 text-base md:text-lg leading-relaxed">
-                  "Premium users can download invoices from their account
-                  dashboard."
+                  &ldquo;Premium users can download invoices from their account
+                  dashboard.&rdquo;
                 </p>
               </div>
 
@@ -464,14 +395,7 @@ export default function LandingPage() {
 
               {/* AI Analysis */}
               <div className="flex items-center gap-3 mb-4">
-               <div className="w-10 h-10 bg-gradient-to-tr from-emerald-500 to-green-400 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.3)] relative">
-  <Star className="text-black w-6 h-6 fill-black" />
-
-  <PenLine
-    className="absolute text-emerald-300 w-4 h-4 rotate-[-35deg] -bottom-0.5 -right-0.5"
-    strokeWidth={3}
-  />
-</div>
+                <LogoMark />
 
                 <span className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
                   AI Analysis
@@ -528,17 +452,6 @@ export default function LandingPage() {
                         <Icon className="w-6 h-6 group-hover:scale-110 transition-transform" />
                       </div>
 
-                      <div className="text-right">
-                        <span
-                          className={`text-3xl font-black ${item.iconStyle}`}
-                        >
-                          {item.count}
-                        </span>
-
-                        <p className="text-[9px] text-zinc-500 uppercase tracking-widest font-black">
-                          scenarios
-                        </p>
-                      </div>
                     </div>
 
                     <h3 className="text-lg font-black text-white mt-5 mb-2">
@@ -553,15 +466,15 @@ export default function LandingPage() {
               })}
             </div>
 
-            {/* Coverage summary */}
+            {/* Review note */}
             <div className="mt-6 p-6 rounded-2xl bg-white/[0.03] border border-white/5 flex flex-col md:flex-row items-center justify-between gap-5">
               <div>
                 <p className="text-xs text-zinc-500 uppercase tracking-[0.2em] font-black mb-1">
-                  Total QA Coverage
+                  Human in the loop
                 </p>
 
                 <p className="text-white font-bold">
-                  40 scenarios identified across 6 QA dimensions
+                  Every generated case starts as a draft — you approve, edit or reject it.
                 </p>
               </div>
 
@@ -571,7 +484,7 @@ export default function LandingPage() {
                 </div>
 
                 <span className="text-emerald-400 font-black text-sm uppercase tracking-wider">
-                  Analysis Complete
+                  You stay in control
                 </span>
               </div>
             </div>
@@ -586,12 +499,13 @@ export default function LandingPage() {
             The Agent Workflow
           </h2>
 
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-7">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-7">
             {[
               { icon: FileText, label: "Add Story" },
-              { icon: Star, label: "Logic Check" },
+              { icon: Star, label: "Analyse" },
               { icon: Cpu, label: "Generate" },
               { icon: Shield, label: "Review" },
+              { icon: Network, label: "Trace" },
               { icon: Download, label: "Export" },
             ].map((item, idx) => (
               <div
@@ -677,27 +591,18 @@ export default function LandingPage() {
               Test More.
             </h2>
 
-            <button
-              onClick={() =>
-                window.scrollTo({
-                  top: 0,
-                  behavior: "smooth",
-                })
-              }
-              className="px-12 py-6 bg-emerald-500 text-black rounded-[2rem] font-black text-2xl hover:bg-emerald-400 transition-all hover:scale-105 shadow-2xl shadow-emerald-500/50 relative z-10"
+            <Link
+              href="/workspace"
+              className="inline-block px-12 py-6 bg-emerald-500 text-black rounded-[2rem] font-black text-2xl hover:bg-emerald-400 transition-all hover:scale-105 shadow-2xl shadow-emerald-500/50 relative z-10"
             >
-              Try RTTA Free
-            </button>
+              Open RTTA
+            </Link>
           </div>
         </div>
       </section>
 
       {/* Footer */}
       <footer className="py-16 border-t border-white/5 text-center">
-        <div className="flex justify-center mb-8">
-          <Mail className="w-7 h-7 text-zinc-600 hover:text-white transition-colors cursor-pointer" />
-        </div>
-
         <p className="text-zinc-700 font-black text-xs uppercase tracking-[0.5em]">
           Requirement-to-Test Agent © 2026 KEKICHKA
         </p>

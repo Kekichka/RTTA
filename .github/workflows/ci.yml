@@ -1,0 +1,33 @@
+name: CI
+
+# Deterministic, offline checks only: no API keys are available here and no test calls a real model
+# (providers are mocked or the rule-based demo provider is used). Live evaluation is run manually.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      AI_PROVIDER: demo
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # node:sqlite needs Node 22.13+
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit + integration tests (offline)
+        run: npm test
+      - name: Production build
+        run: npm run build

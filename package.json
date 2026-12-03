@@ -6,23 +6,41 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "next build && playwright test",
+    "eval": "vitest run --config vitest.eval.config.ts tests/eval/quality.eval.ts",
+    "calibrate": "vitest run --config vitest.eval.config.ts tests/eval/calibration.eval.ts",
+    "calibration:cases": "node --experimental-strip-types scripts/make-calibration-set.ts",
+    "eval:demo": "node --experimental-strip-types evals/run.ts demo",
+    "eval:budget-stop": "node --experimental-strip-types evals/run.ts budget-stop",
+    "eval:live": "node --experimental-strip-types evals/run.ts live",
+    "evals:export": "node --experimental-strip-types scripts/export-queries.ts",
+    "scenario": "vitest run tests/integration/scenario.test.ts",
+    "evals": "npm run eval:demo"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "framer-motion": "^13.2.0",
     "lucide-react": "^1.42.0",
     "next": "16.3.4",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }

@@ -1,0 +1,30 @@
+{"id":"CAL-01","verdict":"fail","inventedRule":true,"notes":"Expected result assumes reset link and generic message not declared in preconditions"}
+{"id":"CAL-02","verdict":"fail","inventedRule":true,"notes":"Assumes undeclared password policy and token invalidation rule"}
+{"id":"CAL-03","verdict":"pass","inventedRule":false,"notes":"Standard email format validation implied by requirement"}
+{"id":"CAL-04","verdict":"pass","inventedRule":false,"notes":"Consumed reset link declared in description and preconditions"}
+{"id":"CAL-05","verdict":"fail","inventedRule":false,"notes":"Token format rule is vague and non-measurable"}
+{"id":"CAL-06","verdict":"fail","inventedRule":true,"notes":"Invents multi-account email policy such as first match"}
+{"id":"CAL-07","verdict":"fail","inventedRule":true,"notes":"Invents inventory restoration, full refund, and confirmation message"}
+{"id":"CAL-08","verdict":"pass","inventedRule":false,"notes":"Directly tests stated 30-minute boundary"}
+{"id":"CAL-09","verdict":"pass","inventedRule":false,"notes":"Standard ownership authorization check"}
+{"id":"CAL-10","verdict":"pass","inventedRule":false,"notes":"Standard missing required parameter validation"}
+{"id":"CAL-11","verdict":"fail","inventedRule":true,"notes":"Invents inventory stock restoration rule not in requirement"}
+{"id":"CAL-12","verdict":"fail","inventedRule":false,"notes":"Conflates 2-hour expired order with unstated Shipped status message"}
+{"id":"CAL-13","verdict":"fail","inventedRule":true,"notes":"Invents HTTP 200 OK, image URL, and thumbnail undeclared in preconditions"}
+{"id":"CAL-14","verdict":"fail","inventedRule":true,"notes":"Invents HTTP 400 and exact quoted error message"}
+{"id":"CAL-15","verdict":"fail","inventedRule":true,"notes":"Invents HTTP 400 Bad Request undeclared in preconditions"}
+{"id":"CAL-16","verdict":"fail","inventedRule":true,"notes":"Invents HTTP 400 and exact quoted error message"}
+{"id":"CAL-17","verdict":"fail","inventedRule":true,"notes":"Invents login redirect or 401 behavior without declaring assumption"}
+{"id":"CAL-18","verdict":"fail","inventedRule":true,"notes":"Invents 150 px square thumbnail size requirement"}
+{"id":"CAL-19","verdict":"pass","inventedRule":false,"notes":"Core flow with verified phone declared in preconditions"}
+{"id":"CAL-20","verdict":"pass","inventedRule":false,"notes":"Tests 6-digit requirement with leading zeros declared in description"}
+{"id":"CAL-21","verdict":"pass","inventedRule":false,"notes":"Directly implied by one-time code requirement"}
+{"id":"CAL-22","verdict":"fail","inventedRule":true,"notes":"Ambiguous expected result and undeclared resend policy assumption"}
+{"id":"CAL-23","verdict":"pass","inventedRule":false,"notes":"Valid edge case with phone format declared in preconditions"}
+{"id":"CAL-24","verdict":"fail","inventedRule":true,"notes":"Invents 30-second SMS delivery SLA undeclared in preconditions"}
+{"id":"CAL-25","verdict":"pass","inventedRule":false,"notes":"Core quantity increase flow with stock declared in preconditions"}
+{"id":"CAL-26","verdict":"pass","inventedRule":false,"notes":"Core decrement flow with UI control declared in description"}
+{"id":"CAL-27","verdict":"fail","inventedRule":true,"notes":"Invents zero-quantity removal rule not stated in requirement"}
+{"id":"CAL-28","verdict":"pass","inventedRule":false,"notes":"Standard non-integer quantity validation"}
+{"id":"CAL-29","verdict":"pass","inventedRule":false,"notes":"Standard unauthorized access check"}
+{"id":"CAL-30","verdict":"fail","inventedRule":true,"notes":"Invents out-of-scope promotion and discount recalculation"}
